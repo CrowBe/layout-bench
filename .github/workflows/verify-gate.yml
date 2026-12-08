@@ -5,6 +5,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+permissions:
+  contents: read
 concurrency:
   group: verify-gate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -15,6 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -33,6 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -71,6 +75,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Check both jobs and exact head SHA
         env:
           BUILD_RESULT: ${{ needs.build-test.result }}
@@ -79,7 +84,10 @@ jobs:
           ACTUAL_SHA: ${{ needs.outputs-diff.outputs.sha }}
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          result=FAIL
-          if [[ "$BUILD_RESULT" == success && "$OUTPUT_RESULT" == success && "$VERDICT" == PASS && "$ACTUAL_SHA" == "$EXPECTED_SHA" ]]; then result=PASS; fi
+          result=PASS
+          if [[ "$BUILD_RESULT" != success ]]; then echo "build-test result: $BUILD_RESULT (expected success)"; result=FAIL; fi
+          if [[ "$OUTPUT_RESULT" != success ]]; then echo "outputs-diff result: $OUTPUT_RESULT (expected success)"; result=FAIL; fi
+          if [[ "$VERDICT" != PASS ]]; then echo "verdict: $VERDICT (expected PASS)"; result=FAIL; fi
+          if [[ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]]; then echo "sha mismatch: actual=$ACTUAL_SHA expected=$EXPECTED_SHA"; result=FAIL; fi
           echo "verify-gate: $result sha=${EXPECTED_SHA:0:7}"
           [[ "$result" == PASS ]]

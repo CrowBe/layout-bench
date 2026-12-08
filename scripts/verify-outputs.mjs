@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 
@@ -9,7 +9,7 @@ const dirs = ['stage-pack', 'sample-sheets', 'printables', 'print-3d'].map(p => 
 const args = process.argv.slice(2);
 const option = name => { const i = args.indexOf(name); if (i < 0) return undefined; if (!args[i + 1] || args[i + 1].startsWith('--')) throw Error(`${name} needs a path`); return resolve(args[i + 1]); };
 const against = option('--against');
-const tree = option('--tree') ?? root;
+let tree = option('--tree') ?? root;
 const json = option('--json');
 const pngReport = option('--png-report');
 const noRegen = args.includes('--no-regen');
@@ -23,7 +23,7 @@ const walk = (base, dir) => {
   if (!existsSync(path)) return [];
   return readdirSync(path, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(base, `${dir}/${e.name}`) : e.isFile() ? [`${dir}/${e.name}`] : []);
 };
-const norm = s => s.replace(/\r\n?/g, '\n').replace(/>\s+</g, '><');
+const norm = s => s.replace(/\r\n?/g, '\n');
 const tokens = s => norm(s).match(/<[^>]*>|[^<]+/g) ?? [];
 const excerpt = (s, start = 0) => s === undefined ? '(missing)' : JSON.stringify((start ? '…' : '') + s.slice(start, start + 300) + (s.length > start + 300 ? '…' : ''));
 const excerpts = (a, b) => {
@@ -78,8 +78,12 @@ try {
     const stageDate = date(readFileSync(join(stageDir, first, 'plan.svg'), 'utf8'));
     const printDate = date(readFileSync(join(root, 'shots/printables/README.md'), 'utf8')) ?? stageDate;
     if (!stageDate || !printDate) throw Error('Could not find committed output dates');
+    tree = join(tmp, 'repo');
+    const excluded = new Set(['.git', 'node_modules', ...dirs].map(p => join(root, p)));
+    cpSync(root, tree, { recursive: true, filter: source => !excluded.has(source) });
+    symlinkSync(join(root, 'node_modules'), join(tree, 'node_modules'), 'dir');
     for (const script of ['stage-pack', 'sample-sheets', 'printables', 'print-3d']) {
-      const run = spawnSync('npm', ['run', script], { cwd: root, env: { ...process.env, STAGE_PACK_DATE: stageDate, PRINT_DATE: printDate }, stdio: 'inherit' });
+      const run = spawnSync('npm', ['run', script], { cwd: tree, env: { ...process.env, STAGE_PACK_DATE: stageDate, PRINT_DATE: printDate }, stdio: 'inherit' });
       if (run.status !== 0) throw Error(`${script} failed (${run.status ?? run.error?.message})`);
     }
   }
