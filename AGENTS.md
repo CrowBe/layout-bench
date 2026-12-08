@@ -20,6 +20,7 @@ npm run partner        # partner shop origin on :5200 (cross-origin tools)
 npm test               # vitest unit tests (tests/*.test.ts)
 npm run test:e2e       # starts a dev server, runs every tests/*.e2e.mjs, 3 at a time
 npm run build          # tsc -b + vite build: the studio and partner/ entry points into dist/
+npm run verify:outputs # regenerate and compare saved outputs; PNG pairs are not compared
 ```
 
 `npm run build` is the typecheck. Run it and `npm test` before every push; run the e2e suites

@@ -18,7 +18,8 @@
     "print-3d": "vite-node --script scripts/print-3d.ts",
     "partner": "vite --port 5200 --strictPort",
     "deploy:studio": "wrangler pages deploy dist --project-name alza-dev --branch main",
-    "deploy:partner": "npx netlify deploy --prod --dir dist"
+    "deploy:partner": "npx netlify deploy --prod --dir dist",
+    "verify:outputs": "node scripts/verify-outputs.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "^5.7.284",
