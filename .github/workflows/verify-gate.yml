@@ -1,0 +1,84 @@
+# Checks: build-test, outputs-diff, verify-gate.
+name: Verify gate
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+concurrency:
+  group: verify-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm test
+  outputs-diff:
+    runs-on: ubuntu-24.04
+    outputs:
+      verdict: ${{ steps.result.outputs.verdict }}
+      sha: ${{ steps.result.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils fonts-liberation unzip
+      - run: npx playwright install --with-deps chromium
+      - name: Compare generated outputs
+        id: compare
+        shell: bash
+        env:
+          FONTCONFIG_FILE: ${{ github.workspace }}/.github/layout-bench-fonts.conf
+        run: |
+          set -o pipefail
+          rm -f verdict.json
+          npm run verify:outputs -- --json verdict.json --png-report png-report 2>&1 | tee output-diff.log
+      - name: Expose result from this run
+        id: result
+        if: always() && steps.compare.outcome == 'success'
+        run: |
+          node -e 'const v = require("./verdict.json"); if (v.verdict !== "PASS") process.exit(1); require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `verdict=${v.verdict}\nsha=${v.sha}\n`)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: output-diff
+          path: |
+            verdict.json
+            output-diff.log
+            png-report/
+          if-no-files-found: warn
+  verify-gate:
+    needs: [build-test, outputs-diff]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check both jobs and exact head SHA
+        env:
+          BUILD_RESULT: ${{ needs.build-test.result }}
+          OUTPUT_RESULT: ${{ needs.outputs-diff.result }}
+          VERDICT: ${{ needs.outputs-diff.outputs.verdict }}
+          ACTUAL_SHA: ${{ needs.outputs-diff.outputs.sha }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          result=FAIL
+          if [[ "$BUILD_RESULT" == success && "$OUTPUT_RESULT" == success && "$VERDICT" == PASS && "$ACTUAL_SHA" == "$EXPECTED_SHA" ]]; then result=PASS; fi
+          echo "verify-gate: $result sha=${EXPECTED_SHA:0:7}"
+          [[ "$result" == PASS ]]
