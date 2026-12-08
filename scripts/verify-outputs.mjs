@@ -38,10 +38,14 @@ function textDiff(a, b) {
 }
 function pdfText(buf, name) {
   const path = join(tmp, name); writeFileSync(path, buf);
-  return execFileSync('pdftotext', ['-layout', path, '-']).toString().replace(/\r\n?/g, '\n').split('\f').map(p => p.split('\n').map(l => l.replace(/[ \t]+$/g, '')));
+  let text;
+  try { text = execFileSync('pdftotext', ['-layout', path, '-']).toString(); }
+  catch (error) { if (error.code === 'ENOENT') throw Error('pdftotext not found: install poppler-utils'); throw error; }
+  return text.replace(/\r\n?/g, '\n').split('\f').map(p => p.split('\n').map(l => l.replace(/[ \t]+$/g, '')));
 }
 function pdfDiff(a, b) {
   const x = pdfText(a, 'baseline.pdf'), y = pdfText(b, 'generated.pdf');
+  if (x.flat().every(line => !line.trim()) && y.flat().every(line => !line.trim())) throw Error('PDF text empty on both sides; cannot compare');
   for (let p = 0; p < Math.max(x.length, y.length); p++) {
     const u = x[p] ?? [], v = y[p] ?? [];
     for (let l = 0; l < Math.max(u.length, v.length); l++) if (u[l] !== v[l]) return `page ${p + 1}, line ${l + 1}: ${excerpts(u[l], v[l])}`;
