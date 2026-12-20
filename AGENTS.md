@@ -42,11 +42,13 @@ src/model/    domain: types, geometry and precision, store (shared actions, undo
 src/sheets/   SVG/HTML outputs: A-01 floor plan and preflight, wall and floor tiling sheets,
               heating review, stage views (viewState.ts), stage plans and elevations
 src/three/    3D build from the model, fixture geometry, Scene3D (orbit/top/walk, OBJ/PNG)
+src/vision/   offline A4-calibrated video scan pipeline: homography/pose math, A4 detector,
+              video keyframe extractor, and room reconstructor committing via store.ts actions
 src/editor/   the 2D SVG editor
 src/mcp/      registry.ts (registration, logging, approval gate), tools.ts (every tool),
               bootstrap.ts (runtime detection, dynamic tool), supplier.ts (cross-origin bridge)
-src/ui/       React panels: App, Sidebar, Inspector and its editors, ProductsPage, SheetsPanel,
-              ToolRunner, ActivityFeed, ApprovalBar, ProjectChooser
+src/ui/       React panels: App, Sidebar, Inspector and its editors, ProductsPage, VideoScanStudio,
+              SheetsPanel, ToolRunner, ActivityFeed, ApprovalBar, ProjectChooser
 partner/      the second-origin demo shop that publishes its own tools
 plugins/      reno-layouts skills-only plugin (SKILL.md files + .codex-plugin manifest)
 scripts/      sample output generators (stage-pack, sample-sheets, printables, print-3d)
