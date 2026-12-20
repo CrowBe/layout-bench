@@ -59,6 +59,10 @@ available, and **Reset sample** loads it (export JSON first to keep your edits).
 - **Products** is a library shared by every project in this browser: research requests,
   attached spec sheets (PDF or image), and products you have reviewed and accepted. Accepted
   products can be placed against a wall with their published rough-in points.
+- **Video scan** records a room video in your browser (or imports a video or photos) with one or
+  more flat A4 sheets of paper (210 × 297 mm) as the metric reference, extracts sharp keyframes,
+  calibrates planar homography and camera pose completely offline, and constructs an estimated
+  parametric plan ready for 2D editing and **Build 3D**.
 - The sidebar has **Model** (plan name and totals, blueprint underlay, the approval gate), **Check** (problems the
   plan has right now), **Sheets** (preview, issue and download trade drawings and stage views),
   **Catalog** (furniture and fixture kinds) and **Supplier** (the partner shop's products).

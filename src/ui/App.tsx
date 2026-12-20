@@ -15,6 +15,7 @@ import { bus, EVENTS } from "../three/exportBus";
 import { ProjectChooser } from "./ProjectChooser";
 import { Inspector } from "./Inspector";
 import { ProductsPage } from "./ProductsPage";
+import { VideoScanStudio } from "./VideoScanStudio";
 import { products, useProductStore } from "../model/productLibrary";
 
 /** Pointer snap choices for the 2D editor, in metres. Typed values and tools are never snapped. */
@@ -36,9 +37,12 @@ export function App() {
   const submittedProducts = useProductStore((s) => s.requests.filter((r) => r.status === "submitted").length);
   /** Below desktop width the project/product links sit behind a menu button, closed by default. */
   const [navOpen, setNavOpen] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const toolsLive = webmcpStatus === "live";
 
-  if (chooserOpen || !activeProjectId) return <ProjectChooser />;
+  if (chooserOpen || !activeProjectId) {
+    return <ProjectChooser onStartFromVideo={() => setScanOpen(true)} />;
+  }
 
   return (
     <div className="app">
@@ -60,9 +64,40 @@ export function App() {
         </button>
 
         <nav id="app-nav" className={`header-nav ${navOpen ? "open" : ""}`} onClick={(e) => (e.target as HTMLElement).closest("button") && setNavOpen(false)}>
-          <button onClick={() => projects.showChooser()} disabled={pendingApprovals > 0} title={pendingApprovals ? "Resolve the pending agent request before switching projects" : undefined}>Projects</button>
+          <button
+            onClick={() => {
+              setScanOpen(false);
+              projects.showChooser();
+            }}
+            disabled={pendingApprovals > 0}
+            title={pendingApprovals ? "Resolve the pending agent request before switching projects" : undefined}
+          >
+            Projects
+          </button>
           <button onClick={() => products.show(true)} title="Research requests and accepted products, shared by every project">
             Products{submittedProducts ? ` (${submittedProducts} to review)` : ""}
+          </button>
+          <button
+            className="btn-video-scan"
+            onClick={() => setScanOpen(true)}
+            title="Record or import a room video with A4 paper reference(s) to construct a 3D model"
+          >
+            <svg
+              className="btn-icon"
+              viewBox="0 0 20 20"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2.5" y="5" width="10.5" height="10" rx="2" />
+              <path d="M13 8.2l4.5-2.5v8.6L13 11.8" />
+            </svg>
+            Video scan
           </button>
           {toolsLive && (
             <span className="pill live" title="WebMCP runtime detected — tools are live for your agent">● Site tools live</span>
@@ -133,6 +168,7 @@ export function App() {
       </main>
 
       {productsOpen && <ProductsPage />}
+      {scanOpen && <VideoScanStudio onClose={() => setScanOpen(false)} />}
       <SupplierBridge />
       <ApprovalBar />
       {toolsLive && <ActivityFeed />}
