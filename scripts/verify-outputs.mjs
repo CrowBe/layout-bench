@@ -13,7 +13,9 @@ let tree = option('--tree') ?? root;
 const json = option('--json');
 const pngReport = option('--png-report');
 const noRegen = args.includes('--no-regen');
-const git = (...a) => execFileSync('git', a, { cwd: root });
+// The overview embeds all the stage renders. Reading that PDF from Git exceeds
+// execFileSync's default 1 MiB output limit even when the working copy matches.
+const git = (...a) => execFileSync('git', a, { cwd: root, maxBuffer: 64 * 1024 * 1024 });
 const sha = git('rev-parse', 'HEAD').toString().trim();
 const diffs = [];
 const informational_png = [];

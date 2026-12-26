@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 const temp = mkdtempSync(join(tmpdir(), 'output-test-'));
@@ -18,6 +18,18 @@ const pdf = async (text: string) => { const doc = await PDFDocument.create(); co
 afterEach(() => { rmSync(base, { recursive: true, force: true }); rmSync(tree, { recursive: true, force: true }); });
 describe('saved output comparison', () => {
   it('passes identical trees', () => { pair(path, '<svg><text>1810 ?</text></svg>'); expect(compare().status).toBe(0); });
+  it('reads multi-megabyte outputs from the Git baseline used by CI', () => {
+    const script = 'scripts/verify-outputs.mjs';
+    put(base, script, readFileSync(resolve(script)));
+    const file = 'shots/printables/overview.pdf';
+    pair(file, Buffer.alloc(3 * 1024 * 1024, 42));
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: base });
+    git('init', '-q');
+    git('add', file);
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Baseline', '--no-gpg-sign');
+    const r = spawnSync(process.execPath, [join(base, script), '--no-regen', '--tree', tree], { encoding: 'utf8' });
+    expect(r.status, r.stdout).toBe(0);
+  });
   it('reports an SVG element change', () => { pair(path, '<svg><rect x="1"/></svg>', '<svg><rect x="2"/></svg>'); const r = compare(); expect(r.status).toBe(1); expect(r.stdout).toContain('<rect x='); expect(r.stdout).toContain(path); });
   it('detects meaningful whitespace between tags', () => { pair(path, '<text><tspan>W 1810</tspan> <tspan>?</tspan></text>', '<text><tspan>W 1810</tspan><tspan>?</tspan></text>'); expect(compare().status).toBe(1); });
   it('ignores line ending differences', () => { pair(path, '<svg>\r\n<text>1810 ?</text>\r</svg>', '<svg>\n<text>1810 ?</text>\n</svg>'); expect(compare().status).toBe(0); });
