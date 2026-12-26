@@ -68,8 +68,13 @@ available, and **Reset sample** loads it (export JSON first to keep your edits).
   **Catalog** (furniture and fixture kinds) and **Supplier** (the partner shop's products).
 - Select a wall, room, opening or fixture to edit it in the **Inspector**: wall faces and
   build-up, wall and floor tiling, floor layers, drainage, heating, and fixture set-out.
-- **Build 3D** raises the plan. Switch between orbit, top and walk views, show one construction
-  stage or everything, and export an OBJ or a PNG snapshot.
+- **Build 3D** opens an orbit view. **Cutaway** lowers the nearest exterior walls as you
+  rotate. Turn it off to see the exterior. **Top** keeps the plan orientation and scale
+  consistent at every height. Drag to pan, or switch to **Walk** for eye level.
+  **Reset view** restores the initial framing for the current camera.
+- Choose **Show stage** or **Show all**. **Snapshot PNG** captures the camera view.
+  **Export OBJ** keeps full wall heights and includes only the visible stage geometry.
+  The proposed heating cable route appears on the plan. Its height is unresolved.
 
 ## Using it with an agent
 
@@ -115,7 +120,7 @@ unconfirmed. Every output is saved in the repository:
 | Plan, wall elevations and specification for all 9 construction stages | [`shots/stage-pack/`](shots/stage-pack/README.md) | `npm run stage-pack` |
 | A-01 floor plan, floor and wall tiling sheets, heating review | [`shots/sample-sheets/`](shots/sample-sheets/README.md) | `npm run sample-sheets` |
 | 3D renders of the finished room and each build stage | [`shots/renovation-3d/`](shots/renovation-3d/) | `node stage-shots.mjs` (with `npm run dev` running) |
-| Printable PDF packs, one per construction stage plus an overview, on A3 or split onto A4 at the same scale | [`shots/printables/`](shots/printables/README.md) | `npm run printables` (after the two above) |
+| Printable PDF packs, one per construction stage plus an overview, on A3 or split onto A4 at the same scale | [`shots/printables/`](shots/printables/README.md) | `npm run printables` (after the drawings and 3D renders above) |
 | 1:20 3D print of the finished room (3MF for Bambu Studio, STL) | [`shots/print-3d/`](shots/print-3d/README.md) | `npm run print-3d` |
 
 ## Contributing

@@ -314,15 +314,26 @@ textarea { resize: vertical; font-family: ui-monospace, monospace; font-size: 12
 }
 .placing-hint { top: 14px; }
 .camera-hint { bottom: 14px; opacity: 0.75; }
-.stage-toggle {
-  position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 28px);
-  background: #2e2a24d9; color: #f7f4ee; font-size: 12px; padding: 5px 6px 5px 12px; border-radius: 999px;
+/* In-scene camera and stage controls stay out of snapshots. */
+.scene-controls, .stage-toggle {
+  position: absolute; top: 14px; display: flex; align-items: center; gap: 4px; padding: 4px;
+  color: #344953; background: #ffffffeb; border: 1px solid #c7d2d6; border-radius: 10px;
+  font-size: 12px; box-shadow: 0 2px 8px #24384112;
 }
-.stage-toggle button {
-  font: inherit; color: inherit; background: transparent; border: 1px solid #f7f4ee55;
-  border-radius: 999px; padding: 2px 10px; cursor: pointer;
+.scene-controls { right: 14px; }
+.scene-controls button, .stage-toggle button {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 9px;
+  font: inherit; font-weight: 600; border: 0; border-radius: 6px; color: inherit; background: transparent; cursor: pointer;
 }
-.stage-toggle button[aria-pressed="true"] { background: #f7f4ee; color: #2e2a24; }
+.scene-controls button:hover, .stage-toggle button:hover { background: #e7eff0; }
+.scene-controls button[aria-pressed="true"], .stage-toggle button[aria-pressed="true"] { background: #235361; color: white; }
+.scene-controls svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+.stage-toggle { left: 14px; padding-left: 12px; flex-wrap: wrap; max-width: calc(100% - 258px); }
+.stage-toggle span { overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .stage-toggle { top: 62px; max-width: calc(100% - 28px); }
+  .camera-hint { width: max-content; }
+}
 
 /* ---- activity feed ---- */
 .activity-feed {

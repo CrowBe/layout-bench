@@ -165,7 +165,7 @@ function restoreKinds(kinds: ProjectKind[]) {
   resetCustomKinds();
   for (const kind of kinds) {
     registerCatalogEntry(structuredClone(kind.entry));
-    if (kind.parts?.length) defineCustomKind(kind.entry.kind, structuredClone(kind.parts));
+    if (kind.parts?.length) defineCustomKind(kind.entry.kind, kind.parts);
   }
 }
 
@@ -1990,8 +1990,18 @@ export const actions = {
     const kind = spec.kind.trim().toLowerCase().replace(/[^a-z0-9_:-]+/g, "_");
     if (!kind) return fail("A kind id is required.");
     if (FURNITURE_BUILDERS[kind]) return fail(`"${kind}" is a built-in kind — pick another id or use place_item.`);
-    if (!(spec.w > 0 && spec.d > 0 && spec.h > 0)) return fail("w, d and h must all be positive metres.");
+    if (![spec.w, spec.d, spec.h].every(v => Number.isFinite(v) && quantize(v) > 0)) {
+      return fail("w, d and h must be positive metres after rounding to 0.1 mm.");
+    }
     if (spec.elevation !== undefined && !(Number.isFinite(spec.elevation) && spec.elevation >= 0)) return fail("elevation must be a metre height above the finished floor, 0 or more.");
+    const precision = rounding();
+    spec = {
+      ...spec,
+      w: precision.q(spec.w, "width"),
+      d: precision.q(spec.d, "depth"),
+      h: precision.q(spec.h, "height"),
+      elevation: spec.elevation === undefined ? undefined : precision.q(spec.elevation, "elevation"),
+    };
     const badLoft = spec.parts?.findIndex((p) => p.shape === "loft" && !(
       (p.sections?.length ?? 0) >= 2 && p.sections!.every((s) => [s.y, s.w, s.d].every(Number.isFinite) && s.w > 0 && s.d > 0)));
     if (badLoft !== undefined && badLoft >= 0) return fail(`Part ${badLoft + 1} is a loft: it needs at least two sections, each with a height y and a positive w and d.`);
@@ -2028,12 +2038,14 @@ export const actions = {
     } else {
       registerCatalogEntry({ kind, label: spec.label, w: spec.w, d: spec.d, h: spec.h, color, category, ...outline });
     }
-    if (spec.parts?.length) defineCustomKind(kind, spec.parts);
+    // The live builder and the stored definition must agree even when replacing a
+    // detailed kind with a plain envelope or outline.
+    defineCustomKind(kind, spec.parts ?? []);
     store.setState((s) => ({ kinds: [...s.kinds.filter((k) => k.entry.kind !== kind),
       { entry: { kind, label: spec.label, w: spec.w, d: spec.d, h: spec.h, color, category, ...outline },
         ...(spec.parts?.length ? { parts: structuredClone(spec.parts) } : {}) }] }));
     bumpCatalog();
-    return ok(
+    return precision.ok(
       `"${spec.label}" defined as ${kind} (${spec.w} × ${spec.d} × ${spec.h} m${spec.outline ? ", with its plan outline" : ""}${spec.parts?.length ? `, ${spec.parts.length} parts` : spec.outline ? ", extruded from its outline" : ", blocked out from its footprint"}). Place it with place_item.`,
       { kind },
     );

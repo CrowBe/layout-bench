@@ -1,0 +1,4 @@
+/* The editor places drainage captions with the other plan labels. Keep the overlay's
+   shapes and fall arrows, and let the unresolved hatch recede behind the proposed route. */
+.editor-svg [data-role="drainage"] text { display: none; }
+.editor-svg [data-role="drainage"] pattern line { opacity: 0.2; }

@@ -143,7 +143,7 @@ validation; an agent reads them from the page.
 | Tool | What it does | |
 |---|---|---|
 | `place_item` | Place furniture |  |
-| `define_item_kind` | Model a new piece of furniture |  |
+| `define_item_kind` | Define or replace furniture geometry with 0.1 mm envelope precision |  |
 | `move_item` | Move or rotate furniture |  |
 | `remove_item` | Remove furniture | destructive: needs approval |
 

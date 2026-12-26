@@ -13,10 +13,13 @@ import { emptyModel } from "../src/model/types";
 import { demoProject } from "../src/model/projects";
 import { catalogue, resolveVisible, specRows } from "../src/sheets/stageView";
 import { renderStageElevation } from "../src/sheets/stageElevation";
+import { renderFloorPlan } from "../src/sheets/floorPlan";
+import { checkSheet } from "../src/sheets/check";
 import { resetViews } from "../src/sheets/viewState";
 import { PHASES, composePhase, generatePack, indexMarkdown, type Phase } from "../scripts/stage-pack";
 
 let outDir: string;
+let floorPlan: string;
 let written: Awaited<ReturnType<typeof generatePack>>;
 const read = (slug: string, name: string) => readFileSync(join(outDir, slug, name), "utf8");
 const slugOf = (n: string) => PHASES.find((p) => p.slug.startsWith(n))!.slug;
@@ -26,11 +29,49 @@ const dataElements = (svg: string) => [...svg.matchAll(/data-element="([^"]*)"/g
 beforeAll(async () => {
   outDir = mkdtempSync(join(tmpdir(), "stage-pack-all-"));
   written = await generatePack({ outDir, previews: false, date: "2026-10-06" });
+  const { model } = store.getState();
+  floorPlan = renderFloorPlan(model, { sheet: "floor-plan", findings: checkSheet(model, "floor-plan"), revision: null });
 });
 afterAll(() => rmSync(outDir, { recursive: true, force: true }));
 beforeEach(() => resetViews());
 
 describe("all nine stages", () => {
+  it("keeps the sample's labels separate and inside the correct A4 print half on A-01 and every stage drawing", async () => {
+    // @ts-expect-error: the shared e2e helper is plain JS
+    const { launch } = await import("./browser.mjs");
+    const browser = await launch();
+    try {
+      const page = await browser.newPage();
+      const drawings = [{ name: "A-01", svg: floorPlan }];
+      for (const { phase, files } of written) for (const { name } of files) {
+        if (name.endsWith(".svg")) drawings.push({ name: `${phase.slug}/${name}`, svg: read(phase.slug, name) });
+      }
+      for (const { name, svg } of drawings) {
+        await page.setContent(`<style>body{margin:0}svg{display:block;width:1680px;height:auto}</style>${svg}`);
+        const problems = await page.evaluate(() => {
+          const root = document.querySelector("svg")!;
+          const split = root.dataset.sheet === "stage-elevation" ? 277 : 263;
+          const scale = root.getBoundingClientRect().width / root.viewBox.baseVal.width;
+          const labels = Array.from(root.querySelectorAll("text"), (t) => ({ s: t.textContent, box: t.getBoundingClientRect() }));
+          const issues: string[] = [];
+          for (const [i, { s, box: a }] of labels.entries()) {
+            if (a.left < 5 * scale || a.right > 415 * scale || (a.left < split * scale && a.right > split * scale)) issues.push(`Outside column: ${s}`);
+            for (let j = 0; j < i; j++) {
+              const { s: other, box: b } = labels[j];
+              // Ignore sub-pixel rounding where adjacent font line boxes touch.
+              if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+                Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) issues.push(`${s} overlaps ${other}`);
+            }
+          }
+          return issues;
+        });
+        expect(problems, name).toEqual([]);
+      }
+    } finally {
+      await browser.close();
+    }
+  }, 60_000);
+
   it("writes a plan, an elevation per room-facing wall, and a spec for every stage 01-09", () => {
     expect(PHASES.map((p) => p.slug.slice(0, 2))).toEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09"]);
     expect(written.map((w) => w.phase.slug)).toEqual(PHASES.map((p) => p.slug));

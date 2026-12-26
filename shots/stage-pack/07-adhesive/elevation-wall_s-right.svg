@@ -1,53 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297" font-family="Helvetica, Arial, sans-serif" data-sheet="stage-elevation" data-wall="wall_s" data-side="right" data-scale="20">
+<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297" font-family="Arial, Helvetica, sans-serif" fill="#193349" data-sheet="stage-elevation" data-wall="wall_s" data-side="right" data-scale="20">
 <metadata id="stage-view">{&quot;label&quot;:&quot;7. Tile adhesive, floor and walls&quot;,&quot;surface&quot;:&quot;wall_s:right&quot;,&quot;elements&quot;:[&quot;wall:wall_n&quot;,&quot;wall:wall_e&quot;,&quot;wall:wall_s&quot;,&quot;wall:wall_w&quot;,&quot;wall:wall_n:right:wall_n_board&quot;,&quot;wall:wall_n:right:wall_n_adhesive&quot;,&quot;wall:wall_e:right:wall_e_board&quot;,&quot;wall:wall_e:right:wall_e_adhesive&quot;,&quot;wall:wall_s:right:wall_s_board&quot;,&quot;wall:wall_s:right:wall_s_adhesive&quot;,&quot;wall:wall_w:right:wall_w_board&quot;,&quot;wall:wall_w:right:wall_w_adhesive&quot;,&quot;opening:window_n&quot;,&quot;opening:door_s&quot;,&quot;room:bathroom&quot;,&quot;room:bathroom:substrate&quot;,&quot;room:bathroom:floor:floor_screed&quot;,&quot;room:bathroom:floor:floor_adhesive&quot;,&quot;room:bathroom:waste:linear_drain&quot;,&quot;room:bathroom:waste:square_waste&quot;,&quot;room:bathroom:plane:shower&quot;,&quot;room:bathroom:plane:bath_side&quot;,&quot;room:bathroom:plane:dry&quot;]}</metadata>
 <rect width="420" height="297" fill="#fff"/>
-<rect x="5" y="5" width="410" height="287" fill="none" stroke="#000" stroke-width="0.5"/>
-<rect x="12" y="12" width="262" height="268" fill="none" stroke="#999" stroke-width="0.2"/>
-<rect x="88.5" y="72.5" width="109" height="135" fill="#e3e3e3" stroke="#222" stroke-width="0.35" data-element="wall:wall_s:right:wall_s_adhesive"/>
-<rect x="84.5" y="72.5" width="4" height="135" fill="#bdbdbd" stroke="#222" stroke-width="0.25"/>
-<rect x="197.5" y="72.5" width="4" height="135" fill="#bdbdbd" stroke="#222" stroke-width="0.25"/>
+<rect x="5" y="5" width="410" height="287" fill="none" stroke="#193349" stroke-width="0.45"/>
+<rect x="10" y="10" width="264" height="277" fill="none" stroke="#99acb6" stroke-width="0.2"/>
+<g data-role="drawing-title">
+<rect x="10" y="10" width="264" height="11" fill="#eaf1f3"/>
+<rect x="10" y="10" width="31" height="11" fill="#193349"/>
+<text x="25.5" y="16.8" font-size="3.3" fill="#fff" text-anchor="middle" font-weight="bold">ELEVATION</text>
+<text x="45" y="17.1" font-size="4.3" font-weight="bold" fill="#193349">7. Tile adhesive, floor and walls · Wall s, right side</text>
+<text x="270" y="16.8" font-size="3.6" text-anchor="end" font-weight="bold" fill="#116864">1:20</text>
+</g>
+<line x1="10" x2="274" y1="269" y2="269" stroke="#99acb6" stroke-width="0.2"/>
+<rect x="17" y="278" width="25" height="2" fill="#193349" stroke="#193349" stroke-width="0.25"/>
+<rect x="42" y="278" width="25" height="2" fill="#fff" stroke="#193349" stroke-width="0.25"/>
+<text x="17" y="276.5" font-size="2.5" text-anchor="middle">0</text>
+<text x="67" y="276.5" font-size="2.5" text-anchor="middle">1 m</text>
+<text x="76" y="279.2" font-size="2.75" fill="#193349">Scale 1:20 at A3. Elevation looking at the face from Bathroom; end A on the left. Dimensions in mm.</text>
+<rect x="88.5" y="72.5" width="109" height="135" fill="#e3e3e3" stroke="#193349" stroke-width="0.45" data-element="wall:wall_s:right:wall_s_adhesive"/>
+<rect x="84.5" y="72.5" width="4" height="135" fill="#b6c5cd" stroke="#193349" stroke-width="0.35"/>
+<rect x="197.5" y="72.5" width="4" height="135" fill="#b6c5cd" stroke="#193349" stroke-width="0.35"/>
 <text x="88.5" y="70" font-size="3" font-weight="bold" text-anchor="middle">A</text>
 <text x="197.5" y="70" font-size="3" font-weight="bold" text-anchor="middle">B</text>
 <rect x="149.75" y="112.5" width="40" height="95" fill="#dfe9f2" stroke="#2f78b7" stroke-width="0.35" data-element="opening:door_s"/>
-<text x="169.75" y="159" font-size="2" text-anchor="middle" fill="#2f78b7">DOOR 800 ? × 1900 ?</text>
-<text x="169.75" y="164.8" font-size="1.8" text-anchor="middle" fill="#2f78b7">jambs 1225 / 2025 ? from adhesive face at A</text>
+<text x="169.75" y="157.8" font-size="2.9" text-anchor="middle" font-weight="bold" fill="#175e91" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round">DOOR 800 ? × 1900 ?</text>
+<text x="169.75" y="165.4" font-size="2.45" text-anchor="middle" fill="#175e91" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round">jambs 1225 / 2025 ? from adhesive face at A</text>
 <line x1="88.5" y1="213.5" x2="197.5" y2="213.5" stroke="#7a5230" stroke-width="0.3" data-element="room:bathroom:substrate"/>
-<text x="202.5" y="214.2" font-size="1.7" fill="#7a5230">substrate -120 E</text>
 <line x1="88.5" y1="208" x2="197.5" y2="208" stroke="#7a5230" stroke-width="0.3" data-element="room:bathroom:floor:floor_adhesive"/>
-<text x="202.5" y="208.7" font-size="1.7" fill="#7a5230">Tiler's adhesive -10 E</text>
 <line x1="80.5" y1="207.5" x2="205.5" y2="207.5" stroke="#000" stroke-width="0.25" stroke-dasharray="2 1"/>
-<text x="79.5" y="208.2" font-size="1.7" text-anchor="end" fill="#444">0 = existing floor surface (current tile top)</text>
-<line x1="88.5" y1="219.5" x2="197.5" y2="219.5" stroke="#000" stroke-width="0.2"/>
-<line x1="88.5" y1="218" x2="88.5" y2="221" stroke="#000" stroke-width="0.3"/>
-<line x1="197.5" y1="218" x2="197.5" y2="221" stroke="#000" stroke-width="0.3"/>
-<text x="143" y="218.3" font-size="2.1" text-anchor="middle" data-dim="run">2180 between adhesive faces of the return walls (E)</text>
-<line x1="219.5" y1="207.5" x2="219.5" y2="72.5" stroke="#000" stroke-width="0.2"/>
-<text x="221" y="140" font-size="1.8" transform="rotate(-90 221 140)" text-anchor="middle">2700 ? wall height above existing floor surface (current tile top)</text>
-<rect x="18" y="273" width="25" height="1.5" fill="#000" stroke="#000" stroke-width="0.2"/>
-<rect x="43" y="273" width="25" height="1.5" fill="#fff" stroke="#000" stroke-width="0.2"/>
-<text x="18" y="272" font-size="2" >0</text>
-<text x="68" y="272" font-size="2" >1 m</text>
-<text x="18" y="277.5" font-size="2" >Scale 1:20 at A3. Elevation looking at the face from Bathroom; end A on the left. Dimensions in mm.</text>
-<text x="280" y="15" font-size="2.7" font-weight="bold">Stage: 7. Tile adhesive, floor and walls</text>
-<text x="280" y="19.2" font-size="1.95" >Wall s, right side, facing Bathroom. Same visible set as the stage plan; everything else hidden, not removed.</text>
-<text x="280" y="22.05" font-size="1.8" fill="#444">Status: SC site-confirmed · M measured · PUB published · P proposed · E estimated · DER derived · ENT entered · DEF default · ? unknown</text>
-<text x="280" y="26.25" font-size="2.7" font-weight="bold">This face</text>
-<text x="280" y="30.45" font-size="1.95" >Shown to: adhesive face (Tile adhesive (tiler's)), 15 from the drawn line E.</text>
-<text x="280" y="33.3" font-size="1.95" >Villaboard 6 mm: 6 P. Extent on the face is not modelled; drawn over the full face.</text>
-<text x="280" y="36.15" font-size="1.95" >Tile adhesive (tiler's): 4 E. Extent on the face is not modelled; drawn over the full face.</text>
-<text x="280" y="39" font-size="1.95" >End A: Tile adhesive face (Tile adhesive (tiler's)) of wall_e (right side) at 15 E along the drawn line.</text>
-<text x="280" y="41.85" font-size="1.95" >End B: Tile adhesive face (Tile adhesive (tiler's)) of wall_w (right side) at 2195 E along the drawn line.</text>
-<text x="280" y="46.2" font-size="2.7" font-weight="bold">Floor at this wall</text>
-<text x="280" y="50.4" font-size="1.95" >substrate top -120 E above existing floor surface (current tile top) (flat build-up level)</text>
-<text x="280" y="53.25" font-size="1.95" >Tiler's screed (heating cable inside) top: ? (Tiler's screed (heating cable inside) thickness)</text>
-<text x="280" y="56.1" font-size="1.95" >Tiler's adhesive top -10 E above existing floor surface (current tile top) (flat build-up level)</text>
-<rect x="278" y="238" width="132" height="51" fill="none" stroke="#000" stroke-width="0.35"/>
-<text x="280" y="243" font-size="2.5" font-weight="bold">Project: Bathroom Concept</text>
-<text x="280" y="248" font-size="2.2" >Site / room: Bathroom (no site address recorded)</text>
-<text x="280" y="253" font-size="2.2" >Stage elevation: 7. Tile adhesive, floor and walls · wall wall_s, right side</text>
-<text x="280" y="258" font-size="2.2" >Scale 1:20 @ A3 · Exported 2026-10-08 · not a revision of A-01</text>
-<text x="280" y="263" font-size="2.1" >Prepared by: ? · Plan: Bathroom Concept</text>
-<text x="280" y="268" font-size="2" ></text>
-<rect x="278" y="269.6" width="132" height="7" fill="#b00020"/>
-<text x="344" y="274.2" font-size="1.75" text-anchor="middle" fill="#fff" font-weight="bold">PROPOSED · FOR TRADE REVIEW · NOT AS-BUILT · NOT A COMPLIANCE CERTIFICATE</text>
+<line x1="197.5" y1="208" x2="203.5" y2="211" stroke="#844717" stroke-width="0.23"/>
+<text x="204.5" y="211.8" font-size="2.4" fill="#844717" font-weight="bold" data-role="floor-level">adhesive -10 E</text>
+<line x1="197.5" y1="213.5" x2="203.5" y2="216.5" stroke="#844717" stroke-width="0.23"/>
+<text x="204.5" y="217.3" font-size="2.4" fill="#844717" font-weight="bold" data-role="floor-level">substrate -120 E</text>
+<text x="143" y="229.1" font-size="2.6" text-anchor="middle" fill="#475e6b">0 = existing floor surface (current tile top)</text>
+<line x1="88.5" y1="223.5" x2="197.5" y2="223.5" stroke="#116864" stroke-width="0.25"/>
+<line x1="88.5" y1="222" x2="88.5" y2="225" stroke="#116864" stroke-width="0.4"/>
+<line x1="197.5" y1="222" x2="197.5" y2="225" stroke="#116864" stroke-width="0.4"/>
+<text x="143" y="221.7" font-size="2.9" text-anchor="middle" fill="#116864" font-weight="bold" data-dim="run">2180 between adhesive faces of the return walls (E)</text>
+<line x1="211.5" y1="207.5" x2="211.5" y2="72.5" stroke="#116864" stroke-width="0.25"/>
+<line x1="210" y1="207.5" x2="213" y2="207.5" stroke="#116864" stroke-width="0.4"/>
+<line x1="210" y1="72.5" x2="213" y2="72.5" stroke="#116864" stroke-width="0.4"/>
+<text x="215.5" y="140" font-size="2.8" transform="rotate(-90 215.5 140)" text-anchor="middle" fill="#116864" font-weight="bold">2700 ? wall height above existing floor surface (current tile top)</text>
+<rect x="278" y="10" width="132" height="6" fill="#eaf1f3"/>
+<rect x="278" y="10" width="1" height="6" fill="#116864"/>
+<text x="281" y="14.1" font-size="3.05" font-weight="bold" fill="#193349">Stage: 7. Tile adhesive, floor and walls</text>
+<text x="280" y="19.35" font-size="2.35" >Wall s, right side, facing Bathroom. Same visible set as the stage plan; everything else hidden, not removed.</text>
+<text x="280" y="22.45" font-size="2.25" fill="#444">Status: SC site-confirmed · M measured · PUB published · P proposed · E estimated · DER derived · MOD modelled</text>
+<text x="283" y="25.55" font-size="2.25" fill="#444">· NAM named · ENT entered · DEF default · ? unknown</text>
+<rect x="278" y="28.4" width="132" height="6" fill="#eaf1f3"/>
+<rect x="278" y="28.4" width="1" height="6" fill="#116864"/>
+<text x="281" y="32.5" font-size="3.05" font-weight="bold" fill="#193349">This face</text>
+<text x="280" y="37.75" font-size="2.35" >Shown to: adhesive face (Tile adhesive (tiler's)), 15 from the drawn line E.</text>
+<text x="280" y="40.95" font-size="2.35" >Villaboard 6 mm: 6 P. Extent on the face is not modelled; drawn over the full face.</text>
+<text x="280" y="44.15" font-size="2.35" >Tile adhesive (tiler's): 4 E. Extent on the face is not modelled; drawn over the full face.</text>
+<text x="280" y="47.35" font-size="2.35" >End A: Tile adhesive face (Tile adhesive (tiler's)) of wall_e (right side) at 15 E along the drawn line.</text>
+<text x="280" y="50.55" font-size="2.35" >End B: Tile adhesive face (Tile adhesive (tiler's)) of wall_w (right side) at 2195 E along the drawn line.</text>
+<rect x="278" y="53.4" width="132" height="6" fill="#eaf1f3"/>
+<rect x="278" y="53.4" width="1" height="6" fill="#116864"/>
+<text x="281" y="57.5" font-size="3.05" font-weight="bold" fill="#193349">Floor at this wall</text>
+<text x="280" y="62.75" font-size="2.35" >substrate top -120 E above existing floor surface (current tile top) (flat build-up level)</text>
+<text x="280" y="65.95" font-size="2.35" >screed: Tiler's screed (heating cable inside) top: ? (Tiler's screed (heating cable inside) thickness)</text>
+<text x="280" y="69.15" font-size="2.35" >adhesive: Tiler's adhesive top -10 E above existing floor surface (current tile top) (flat build-up level)</text>
+<rect x="278" y="238" width="132" height="49" fill="none" stroke="#193349" stroke-width="0.35"/>
+<rect x="278" y="238" width="132" height="9" fill="#193349"/>
+<text x="281" y="244" font-size="3.3" font-weight="bold" fill="#fff">Project: Bathroom Concept</text>
+<text x="281" y="252" font-size="2.85" font-weight="bold" fill="#193349">Stage elevation: 7. Tile adhesive, floor and walls · wall wall_s, right side</text>
+<text x="281" y="257" font-size="2.7" font-weight="bold" fill="#116864">Scale 1:20 @ A3 · Exported 2026-12-26 · not a revision of A-01</text>
+<text x="281" y="262.5" font-size="2.5" >Site / room: Bathroom (no site address recorded)</text>
+<text x="281" y="267.5" font-size="2.5" >Prepared by: ? · Plan: Bathroom Concept</text>
+<rect x="278" y="279" width="132" height="8" fill="#952339"/>
+<text x="344" y="283.9" font-size="2.45" text-anchor="middle" fill="#fff" font-weight="bold">PROPOSED · FOR TRADE REVIEW · NOT AS-BUILT · NOT A COMPLIANCE CERTIFICATE</text>
 </svg>

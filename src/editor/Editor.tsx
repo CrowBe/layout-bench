@@ -1,22 +1,23 @@
-import { localPointReading, clearanceRegions } from "../model/installation";
 /**
  * Editor — precise 2D SVG plan editor.
  * Chained wall drawing, rooms, openings with door arcs, furniture, blueprint underlay,
  * millimetre dimensions, configurable pointer snap, pan & zoom. Everything mutates the same store the agent uses.
  */
 
+import { localPointReading, clearanceRegions } from "../model/installation";
+import { catalogForItem } from "../model/catalog";
 import { heatingZones } from "../model/heating";
 import { DrainageOverlay } from "../ui/DrainageOverlay";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { sideFaces, sideNormal } from "../model/faces";
-import { roughIn } from "../model/fixtures";
+import { jointExtensions, sideFaces, sideNormal, wallBody } from "../model/faces";
+import { roughIn, wallOccupied } from "../model/fixtures";
 import { kindPolygon } from "../model/outline";
 import { useAppStore, actions, logActivity } from "../model/store";
-import type { Opening, Wall } from "../model/types";
+import type { Opening } from "../model/types";
 import { formatMm, snap as snapTo, segLen, segPoint } from "../model/geometry";
-import { labelFits, DIM_FONT_FAMILY, DIM_OFFSET_M, dimensionFontPx, layoutRoomLabel, planFontPx, ROOM_FONT_FAMILY, wallDimensionAnchor } from "./planLabels";
-import { openingSpan } from "../model/issues";
-import { catalogForItem, catalogByKind } from "../model/catalog";
+import { centre, DIM_FONT_FAMILY, ROOM_FONT_FAMILY } from "./planLabels";
+import { planAnnotations } from "./planAnnotations";
+import "./editor.css";
 
 interface View {
   x: number; // world coords at top-left
@@ -26,15 +27,15 @@ interface View {
 
 const FLOOR_FILL: Record<string, string> = {
   oak: "#e8d5b5",
-  tile: "#e3e0d8",
+  tile: "#f2efe7",
   carpet: "#cfd6c4",
   concrete: "#d4d4d0",
 };
 
-const itemFont = (scale: number) => planFontPx(scale, 0.2, 8, 16);
+const HALO = { stroke: "#fffdf8", strokeWidth: 3, strokeLinejoin: "round", paintOrder: "stroke" } as const;
 
 /** Service point colours: waste, water, power. */
-const SERVICE_COLOR = { waste: "#7a5230", water: "#2f78b7", power: "#c0392b" } as const;
+const SERVICE_COLOR = { waste: "#795027", water: "#1e689f", power: "#b23c31" } as const;
 
 /** How each reference face is drawn on the plan. */
 const FACE_STYLE: Record<string, { stroke: string; dash?: string }> = {
@@ -164,8 +165,8 @@ export function Editor() {
         const scale = Math.min(600, Math.max(15, v.scale * factor));
         return {
           scale,
-          x: p.x - (p.x - v.x) / factor,
-          y: p.y - (p.y - v.y) / factor,
+          x: p.x - (p.x - v.x) * v.scale / scale,
+          y: p.y - (p.y - v.y) * v.scale / scale,
         };
       });
     },
@@ -295,10 +296,10 @@ export function Editor() {
     }
   };
 
-  const onWallClick = (w: Wall, e: React.MouseEvent) => {
+  const onWallClick = (id: string, e: React.MouseEvent) => {
     if (editor.drawMode !== "select") return; // let wall/room/place modes receive the click
     e.stopPropagation();
-    actions.selectWall(w.id);
+    actions.selectWall(id);
   };
 
   const onItemDown = (id: string, e: React.PointerEvent) => {
@@ -329,48 +330,59 @@ export function Editor() {
 
   // ---- rendering helpers ----
   const S = view.scale;
-  const dimFont = dimensionFontPx(S);
-  const wallById = new Map(model.walls.map((w) => [w.id, w]));
+  const width = svgRef.current?.clientWidth ?? 1200;
+  const height = svgRef.current?.clientHeight ?? 800;
+  const labels = useMemo(() => planAnnotations(model, S, servicePoints, editor.selectedRoomId, {
+    x: view.x * S, y: view.y * S, w: width, h: height,
+  }), [model, S, servicePoints, editor.selectedRoomId, view.x, view.y, width, height]);
+  const wallById = useMemo(() => new Map(model.walls.map((w) => {
+    const [a, b] = jointExtensions(w, model.walls);
+    const { z, depth } = wallBody(w);
+    const n = sideNormal(w, "right");
+    return [w.id, {
+      wall: w, depth,
+      ax: w.ax + n.x * z - n.y * a, ay: w.ay + n.y * z + n.x * a,
+      bx: w.bx + n.x * z + n.y * b, by: w.by + n.y * z - n.x * b,
+    }];
+  })), [model.walls]);
 
   const renderOpening = (o: Opening) => {
-    const wall = wallById.get(o.wallId);
+    const wall = wallById.get(o.wallId)?.wall;
     if (!wall) return null;
-    const [t0, t1] = openingSpan(wall, o);
-    const p0 = segPoint({ x: wall.ax, y: wall.ay }, { x: wall.bx, y: wall.by }, t0);
-    const p1 = segPoint({ x: wall.ax, y: wall.ay }, { x: wall.bx, y: wall.by }, t1);
+    // Use a single wall-local frame for the gap, jambs and leaf. The swing runs
+    // from the closed tip to the open tip, around the actual hinge jamb.
     const c = segPoint({ x: wall.ax, y: wall.ay }, { x: wall.bx, y: wall.by }, o.t);
     const angle = (Math.atan2(wall.by - wall.ay, wall.bx - wall.ax) * 180) / Math.PI;
     const selected = editor.selectedOpeningId === o.id;
-    if (o.kind === "door") {
-      const r = o.width;
-      return (
-        <g key={o.id} data-id={o.id} onPointerDown={(e) => onOpeningDown(o.id, e)} style={{ cursor: "pointer" }} transform={`rotate(${angle} ${c.x * S} ${c.y * S})`}>
-          <line x1={p0.x * S} y1={p0.y * S} x2={p1.x * S} y2={p1.y * S} stroke={selected ? "#f3d2bb" : "#f7f4ee"} strokeWidth={Math.max(2, wall.thickness * S)} />
-          <path
-            d={`M ${p0.x * S} ${p0.y * S} A ${r * S} ${r * S} 0 0 1 ${p0.x * S + r * S} ${p0.y * S - r * S}`}
-            fill="none"
-            stroke="#b0793f"
-            strokeWidth={1.4}
-          />
-          <line x1={p0.x * S} y1={p0.y * S} x2={p0.x * S} y2={p0.y * S - r * S} stroke="#b0793f" strokeWidth={2.2} />
-        </g>
-      );
-    }
+    const r = o.width * S;
+    const hinge = (o.hinge === "b" ? 1 : -1) * r / 2;
+    const open = o.side === "left" ? -r : r;
+    const { zMin, zMax } = wallOccupied(wall);
+    const depth = Math.max(3, (zMax - zMin) * S);
+    const offset = (zMin + zMax) * S / 2;
+    const stroke = selected ? "#e07b39" : o.kind === "door" ? "#925c2e" : "#36729d";
     return (
-      <g key={o.id} data-id={o.id} onPointerDown={(e) => onOpeningDown(o.id, e)} style={{ cursor: "pointer" }} transform={`rotate(${angle} ${c.x * S} ${c.y * S})`}>
-        <line x1={p0.x * S} y1={p0.y * S} x2={p1.x * S} y2={p1.y * S} stroke={selected ? "#f3d2bb" : "#f7f4ee"} strokeWidth={Math.max(2, wall.thickness * S)} />
-        <line x1={p0.x * S} y1={p0.y * S} x2={p1.x * S} y2={p1.y * S} stroke={selected ? "#e07b39" : "#4f86b0"} strokeWidth={2.4} />
-        <line x1={p0.x * S} y1={p0.y * S - 0.06 * S} x2={p1.x * S} y2={p1.y * S - 0.06 * S} stroke="#4f86b0" strokeWidth={1} />
-        <line x1={p0.x * S} y1={p0.y * S + 0.06 * S} x2={p1.x * S} y2={p1.y * S + 0.06 * S} stroke="#4f86b0" strokeWidth={1} />
+      <g key={o.id} data-id={o.id} onPointerDown={(e) => onOpeningDown(o.id, e)} style={{ cursor: "pointer" }}
+        transform={`translate(${c.x * S} ${c.y * S}) rotate(${angle})`}>
+        <line x1={-r / 2} x2={r / 2} y1={offset} y2={offset} stroke={selected ? "#f3d2bb" : "#f7f4ee"} strokeWidth={depth + 1} />
+        {o.kind === "door" ? <>
+          <path d={`M ${-hinge} 0 A ${r} ${r} 0 0 ${hinge * open < 0 ? 1 : 0} ${hinge} ${open}`}
+            fill="none" stroke={stroke} strokeWidth={1.2} strokeDasharray="5 3" />
+          <line data-role="door-leaf" x1={hinge} x2={hinge} y2={open} stroke={stroke} strokeWidth={2.5} />
+          <circle cx={hinge} r={2.8} fill={stroke} />
+        </> : <>
+          <rect x={-r / 2} y={offset - depth / 2} width={r} height={depth} fill="none" stroke={stroke} />
+          <line x1={-r / 2} x2={r / 2} y1={offset} y2={offset} stroke={stroke} strokeWidth={2} />
+        </>}
       </g>
     );
   };
 
-  const gridStep = view.scale > 120 ? 0.5 : 1;
+  const gridStep = S > 120 ? 0.5 : S < 35 ? 2 : 1;
   const gx0 = Math.floor(view.x / gridStep) * gridStep;
   const gy0 = Math.floor(view.y / gridStep) * gridStep;
-  const gx1 = view.x + (svgRef.current?.clientWidth ?? 1200) / view.scale;
-  const gy1 = view.y + (svgRef.current?.clientHeight ?? 800) / view.scale;
+  const gx1 = view.x + width / S;
+  const gy1 = view.y + height / S;
   const gridLines = [];
   for (let x = gx0; x <= gx1; x += gridStep) {
     gridLines.push(<line key={`gx${x.toFixed(2)}`} x1={x * S} y1={gy0 * S} x2={x * S} y2={gy1 * S} stroke={Math.abs(x % 1) < 0.01 ? "#e3ded4" : "#efece4"} strokeWidth={1} />);
@@ -383,7 +395,7 @@ export function Editor() {
     <svg
       ref={svgRef}
       className="editor-svg"
-      viewBox={`${view.x * S} ${view.y * S} ${(svgRef.current?.clientWidth ?? 1200)} ${(svgRef.current?.clientHeight ?? 800)}`}
+      viewBox={`${view.x * S} ${view.y * S} ${width} ${height}`}
       onWheel={onWheel}
       onPointerMove={onPointerMove}
       onPointerDownCapture={onTouchDown}
@@ -412,9 +424,10 @@ export function Editor() {
 
       {/* rooms */}
       {model.rooms.map((r) => {
-        const label = layoutRoomLabel(r, model.walls, S);
+        const label = labels.rooms.get(r.id);
         return (
           <g key={r.id} data-id={r.id} onPointerDown={(e) => onRoomDown(r.id, e)} style={{ cursor: "move" }}>
+            <title>{`${r.label} · ${(r.w * r.h).toFixed(1)} m²`}</title>
             <rect
               x={r.x * S}
               y={r.y * S}
@@ -430,29 +443,33 @@ export function Editor() {
               // until the room is selected or its cable is being drawn, then full strength with
               // the numbered points the heating editor refers to
               const editing = editor.selectedRoomId === r.id;
-              return <g data-role="heating" data-editing={editing || undefined} pointerEvents="none" opacity={editing ? 1 : 0.4}>
+              return <g data-role="heating" data-editing={editing || undefined} pointerEvents="none" opacity={editing ? 1 : 0.26}>
                 {heatingZones(r).map((z,i) => <rect key={`zone-${i}`} x={z.x*S} y={z.y*S} width={z.w*S} height={z.h*S} fill="none" stroke="#aa7700" strokeDasharray="6 4"/>)}
                 {r.heating.keepouts.map((k) => <rect key={k.id} x={k.x*S} y={k.y*S} width={k.w*S} height={k.h*S} fill="#c0392b22" stroke="#c0392b" strokeDasharray="4 2"/>)}
-                <polyline data-role="heating-route" points={r.heating.path.map((p) => `${p.x*S},${p.y*S}`).join(" ")} fill="none" stroke="#c64c19" strokeWidth={editing ? 2 : 1.25} strokeDasharray={editing ? undefined : "6 3"}/>
-                {editing && r.heating.path.map((p,i) => <g key={i}><circle cx={p.x*S} cy={p.y*S} r={3} fill="#c64c19"/><text x={p.x*S+5} y={p.y*S-5} fontSize={9} fill="#c64c19">{i+1}</text></g>)}
+                <polyline data-role="heating-route" points={r.heating.path.map((p) => `${p.x*S},${p.y*S}`).join(" ")} fill="none" stroke="#c64c19" strokeWidth={editing ? 2 : 1} strokeDasharray={editing ? undefined : "6 3"}/>
+                {editing && r.heating.path.map((p,i) => {
+                  const box = labels.heating.get(i);
+                  return <g key={i}>
+                    <circle cx={p.x*S} cy={p.y*S} r={3} fill="#c64c19" />
+                    {box && <text {...HALO} {...centre(box)} textAnchor="middle" dominantBaseline="central"
+                      fontSize={10} fontWeight={600} fontFamily={ROOM_FONT_FAMILY} fill="#a7340c">{i+1}</text>}
+                  </g>;
+                })}
               </g>;
             })()}
-            <text
-              data-role="room-label"
-              x={label.x}
-              y={label.y}
-              fontSize={label.fontSize}
-              fill="#8a8070"
-              fontFamily={ROOM_FONT_FAMILY}
-            >
-              {label.lines.length === 1
-                ? label.lines[0]
-                : label.lines.map((line, index) => (
-                    <tspan key={index} x={label.x} dy={index === 0 ? 0 : label.lineDy}>
-                      {line}
-                    </tspan>
-                  ))}
-            </text>
+            {label && <text {...HALO} data-role="room-label" x={centre(label.box).x} y={centre(label.box).y}
+              fontSize={label.font} fontWeight={600} fill="#35312b" fontFamily={ROOM_FONT_FAMILY}
+              textAnchor="middle" dominantBaseline="central" pointerEvents="none">
+              <tspan dy={label.size ? -label.sub * 0.7 : 0}>{label.name}</tspan>
+              {label.size && <tspan x={centre(label.box).x} dy={label.font * 1.15} fontSize={label.sub} fill="#60584c">{label.size}</tspan>}
+            </text>}
+            {labels.notes.get(r.id)?.map((note,i) => (
+              <g key={i}>
+                <title>{note.title}</title>
+                <text {...HALO} {...centre(note.box)} data-role="drainage-label" textAnchor="middle" dominantBaseline="central"
+                  fontSize={note.font} fontFamily={ROOM_FONT_FAMILY} fontWeight={600} fill={note.color}>{note.text}</text>
+              </g>
+            ))}
           </g>
         );
       })}
@@ -460,18 +477,14 @@ export function Editor() {
       {/* walls */}
       {model.walls.map((w) => {
         const selected = editor.selectedWallId === w.id;
-        const anchor = wallDimensionAnchor(w, DIM_OFFSET_M);
+        const body = wallById.get(w.id)!;
+        const dim = labels.dimensions.get(w.id);
         return (
-          <g key={w.id} data-id={w.id} onClick={(e) => onWallClick(w, e)} style={{ cursor: "pointer" }}>
-            <line
-              x1={w.ax * S}
-              y1={w.ay * S}
-              x2={w.bx * S}
-              y2={w.by * S}
-              stroke={selected ? "#e07b39" : "#4a4238"}
-              strokeWidth={Math.max(3, w.thickness * S)}
-              strokeLinecap="square"
-            />
+          <g key={w.id} data-id={w.id} onClick={(e) => onWallClick(w.id, e)} style={{ cursor: "pointer" }}>
+            <title>{`${formatMm(segLen(w.ax, w.ay, w.bx, w.by))} mm · drawn line A–B`}</title>
+            {/* Only the painted body extends to the return faces. The hit line and dimensions keep A/B. */}
+            <path data-role="wall-body" d={`M${body.ax * S} ${body.ay * S}L${body.bx * S} ${body.by * S}`}
+              stroke={selected ? "#e07b39" : "#4a4238"} strokeWidth={Math.max(3, body.depth * S)} strokeLinecap="butt" />
             <line x1={w.ax * S} y1={w.ay * S} x2={w.bx * S} y2={w.by * S} stroke="transparent" strokeWidth={Math.max(14, w.thickness * S)} />
             {/* reference faces (#4): only resolved faces are drawn; an unknown face has no position */}
             {(["left", "right"] as const).flatMap((side) => {
@@ -489,20 +502,16 @@ export function Editor() {
                 );
               });
             })}
-            {/* dimension */}
-            {anchor && (
-              <text
-                data-role="wall-dimension"
-                x={anchor.x * S}
-                y={anchor.y * S}
-                fontSize={dimFont}
-                fill="#9a8f7c"
-                textAnchor="middle"
-                fontFamily={DIM_FONT_FAMILY}
-              >
-                {formatMm(anchor.len)}
+            {dim && <>
+              {dim.guide && <path d={dim.guide} fill="none" stroke={selected ? "#c96020" : "#898172"} pointerEvents="none" />}
+              {/* The clear stroke makes the number easier to select on touch screens. */}
+              <rect x={dim.box.x} y={dim.box.y} width={dim.box.w} height={dim.box.h} rx={2}
+                fill="#f7f4ee" stroke="transparent" strokeWidth={10} />
+              <text data-role="wall-dimension" {...centre(dim.box)} fontSize={dim.font} fontWeight={600}
+                fill={selected ? "#a74d12" : "#484239"} textAnchor="middle" dominantBaseline="central" fontFamily={DIM_FONT_FAMILY}>
+                {dim.text}
               </text>
-            )}
+            </>}
           </g>
         );
       })}
@@ -515,6 +524,7 @@ export function Editor() {
         const cat = catalogForItem(it);
         if (!cat) return null;
         const selected = editor.selectedItemId === it.id;
+        const details = servicePoints.filter((p) => p.it === it).map(({ r }) => `${r.label} (${r.service}, ${r.status})`);
         return (
           <g
             key={it.id}
@@ -523,6 +533,7 @@ export function Editor() {
             onPointerDown={(e) => onItemDown(it.id, e)}
             style={{ cursor: it.anchor ? "pointer" : "move" }}
           >
+            <title>{[cat.label, ...details].join("\n")}</title>
             {cat.outline ? (
               // a real outline (#37): the same polygon the checks and the sheet use
               <polygon
@@ -549,31 +560,35 @@ export function Editor() {
               />
             )}
             {(it.installationGeometry?.fixings??[]).map(p=>{const r=localPointReading(model,it,p);return r.x!==undefined && r.y!==undefined?<circle key={p.id} data-fixing={p.id} cx={(it.installation?.mirror?-1:1)*p.x!*S} cy={(p.y!-cat.d/2)*S} r={3} fill="#8c6496"/>:null;})}
-            <text
-              pointerEvents="none"
-              x={0}
-              y={0}
-              fontSize={itemFont(S)}
-              fill="#fff"
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontFamily="Inter, sans-serif"
-              transform={`rotate(${it.rotation})`}
-            >
-              {S > 55 && labelFits(cat.label, cat.w * S, cat.d * S, itemFont(S)) ? cat.label : ""}
-            </text>
           </g>
         );
       })}
+      <g pointerEvents="none" fontFamily={ROOM_FONT_FAMILY} textAnchor="middle" dominantBaseline="central" fontWeight={600}>
+        {Array.from(labels.items, ([id, label]) => (
+          <text key={id} data-role="fixture-label" {...HALO} {...centre(label.box)} fontSize={label.font} fill="#352f29">{label.text}</text>
+        ))}
+      </g>
 
       {/* service points (#5): only resolved ones have a position */}
       {model.items.flatMap(it=>clearanceRegions(model,it).filter(r=>r.resolved && !["above","below"].includes(r.direction)).map(r=><polygon key={`${it.id}:${r.id}`} data-access={r.id} points={r.polygon.map(p=>`${p.x*S},${p.y*S}`).join(" ")} fill="none" stroke="#8c6496" strokeDasharray="3 3" strokeWidth={1}/>))}
-      {servicePoints.map(({ it, r }) => (
-        <g key={`${it.id}:${r.pointId}`} data-sp={`${it.id}:${r.pointId}`} pointerEvents="none">
-          <circle cx={r.x! * S} cy={r.y! * S} r={Math.max(3, 0.03 * S)} fill={SERVICE_COLOR[r.service]} stroke="#fff" strokeWidth={1} />
-          {S > 80 && <text x={r.x! * S + 6} y={r.y! * S - 6} fontSize={planFontPx(S, 0.1, 8, 12)} fill={SERVICE_COLOR[r.service]} fontFamily={DIM_FONT_FAMILY}>{r.label}</text>}
-        </g>
-      ))}
+      {servicePoints.map(({ it, r }) => {
+        const label = labels.serviceLabels.get(r);
+        const color = SERVICE_COLOR[r.service];
+        const x = r.x! * S, y = r.y! * S;
+        const radius = Math.min(5, Math.max(3, 0.03 * S));
+        return (
+          <g key={`${it.id}:${r.pointId}`} data-sp={`${it.id}:${r.pointId}`} pointerEvents="none" fill={color}>
+            {label && <>
+              <line x1={x} y1={y} x2={label.end.x} y2={label.end.y} stroke={color} strokeWidth={1.2} />
+              <text {...HALO} {...centre(label.box)} data-role="service-label" textAnchor="middle" dominantBaseline="central"
+                fontSize={label.font} fontFamily={ROOM_FONT_FAMILY} fontWeight={600}>{label.text}</text>
+            </>}
+            {r.service === "water" ? <circle cx={x} cy={y} r={radius} stroke="#fff" strokeWidth={1.5} />
+              : <rect x={x - radius} y={y - radius} width={radius * 2} height={radius * 2} stroke="#fff" strokeWidth={1.5}
+                  transform={r.service === "waste" ? `rotate(45 ${x} ${y})` : undefined} />}
+          </g>
+        );
+      })}
 
       {/* wall draw preview */}
       {editor.drawMode === "wall" && editor.pendingWallStart && mouse && (
@@ -589,7 +604,7 @@ export function Editor() {
         />
       )}
       {editor.drawMode === "wall" && editor.pendingWallStart && mouse && (
-        <text x={mouse.x * S + 10} y={mouse.y * S - 10} fontSize={12} fill="#e07b39" fontFamily="ui-monospace, monospace">
+        <text {...HALO} pointerEvents="none" x={mouse.x * S + 10} y={mouse.y * S - 10} fontSize={13} fill="#a74d12" fontFamily="ui-monospace, monospace">
           {formatMm(segLen(editor.pendingWallStart.x, editor.pendingWallStart.y, mouse.x, mouse.y))} mm
         </text>
       )}

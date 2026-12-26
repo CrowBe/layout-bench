@@ -13,8 +13,7 @@ import { installationReading, localPointReading, clearanceRegions } from "../mod
 import type { Acknowledgement, PlanModel, Quantity, Room, ValueStatus, Wall, WallSideName } from "../model/types";
 import type { LibraryProduct } from "../model/productLibrary";
 import { catalogForItem, catalogByKind, isBuiltInKind } from "../model/catalog";
-import { rectCorners, segLen, type Pt } from "../model/geometry";
-import { openingSpan } from "../model/issues";
+import { segLen } from "../model/geometry";
 import { input, known, layerLabel, resolveFace, sideFaces, sideNormal, wallBody, weakest } from "../model/faces";
 import { DEFAULT_DATUM, floorFill, floorLayerLabel, floorLevels } from "../model/floor";
 import { heatingEvidence } from "../model/heating";
@@ -22,12 +21,12 @@ import { heatingNameSource } from "../model/heatingProduct";
 import { planeSurface } from "../model/drainage";
 import { grateOutline, outletPosition, wasteProduct, type WasteFigure } from "../model/wasteProduct";
 import { placementLimitations, anchorPose, roughIn } from "../model/fixtures";
-import { itemPolygon } from "../model/outline";
 import { IDENTITY_FIELDS, identityText, identityWithCode, type IdentityKey } from "../model/productIdentity";
 import { categoryById, conservativeLimit } from "../model/products";
 import { evidenceStatus, evidenceText } from "../model/productMeasurements";
 import { checkSheet, type SheetFinding } from "./check";
-import { PAPER, TAGS, esc, f1, joinedRect, mm, tag } from "./floorPlan";
+import { PAPER, TAGS, esc, f1, halo, ink, mm, notes, planPanel, tag, titleBlock, wallName } from "./drawing";
+import { planDrawing } from "./planDrawing";
 
 // ---------------------------------------------------------------------------------- catalogue
 
@@ -99,22 +98,20 @@ export interface Catalogue {
   notModelled: string[];
 }
 
-const wallName = (w: Wall) => w.id.replace(/^wall_/, "");
-
 /** Every layer and object the model really has, with stable ids derived from model ids. */
 export function catalogue(model: PlanModel): Catalogue {
   const els: ViewElement[] = [];
   const add = (e: ViewElement) => els.push(e);
   for (const w of model.walls) {
-    add({ id: `wall:${w.id}`, layer: "walls", type: "wall", label: `Wall ${wallName(w)}`, ref: w.id });
+    add({ id: `wall:${w.id}`, layer: "walls", type: "wall", label: `Wall ${wallName(model, w)}`, ref: w.id });
   }
   for (const w of model.walls) {
     for (const side of ["left", "right"] as WallSideName[]) {
       const spec = w.sides?.[side];
       if (!spec) continue;
-      if (spec.existing) add({ id: `wall:${w.id}:${side}:existing`, layer: "wall-existing", type: "face", label: `Wall ${wallName(w)} ${side}: existing surface`, ref: w.id, side, sub: "existing" });
-      if (spec.frame) add({ id: `wall:${w.id}:${side}:frame`, layer: "wall-frame", type: "face", label: `Wall ${wallName(w)} ${side}: frame face`, ref: w.id, side, sub: "frame" });
-      for (const l of spec.layers) add({ id: `wall:${w.id}:${side}:${l.id}`, layer: `wall-${l.kind}` as LayerId, type: "wall-layer", label: `Wall ${wallName(w)} ${side}: ${layerLabel(l)}`, ref: w.id, side, sub: l.id });
+      if (spec.existing) add({ id: `wall:${w.id}:${side}:existing`, layer: "wall-existing", type: "face", label: `Wall ${wallName(model, w)} ${side}: existing surface`, ref: w.id, side, sub: "existing" });
+      if (spec.frame) add({ id: `wall:${w.id}:${side}:frame`, layer: "wall-frame", type: "face", label: `Wall ${wallName(model, w)} ${side}: frame face`, ref: w.id, side, sub: "frame" });
+      for (const l of spec.layers) add({ id: `wall:${w.id}:${side}:${l.id}`, layer: `wall-${l.kind}` as LayerId, type: "wall-layer", label: `Wall ${wallName(model, w)} ${side}: ${layerLabel(l)}`, ref: w.id, side, sub: l.id });
     }
   }
   for (const o of model.openings) {
@@ -536,10 +533,6 @@ export function viewFindings(model: PlanModel, res: Resolution, products: Librar
 
 // ---------------------------------------------------------------------------------- diagram
 
-const DRAW = { x: 12, y: 12, w: 248, h: 268 };
-const PANEL = { x: 266, w: 146 };
-const SCALES = [10, 20, 25, 50, 100, 200];
-
 export interface StageRenderOptions {
   label: string;
   findings: SheetFinding[];
@@ -571,36 +564,13 @@ const bodyExtent = (w: Wall) => { const b = wallBody(w); return { zMin: b.z - b.
 export function renderStageDiagram(model: PlanModel, elements: ViewElement[], opts: StageRenderOptions): string {
   const vis = new Set(elements.map((e) => e.id));
   const parts: string[] = [];
-  const text = (x: number, y: number, s: string, size = 2.4, extra = "") =>
-    parts.push(`<text x="${f1(x)}" y="${f1(y)}" font-size="${size}" ${extra}>${esc(s)}</text>`);
-  const line = (a: Pt, b: Pt, extra = "") => parts.push(`<line x1="${f1(a.x)}" y1="${f1(a.y)}" x2="${f1(b.x)}" y2="${f1(b.y)}" ${extra}/>`);
-  const poly = (pts: Pt[], extra = "") => parts.push(`<polygon points="${pts.map((p) => `${f1(p.x)},${f1(p.y)}`).join(" ")}" ${extra}/>`);
+  const drawing = planDrawing(model, parts, "PLAN", opts.label);
+  const { P, N, k, line, poly, text, labels, fixtureNo } = drawing;
   const de = (id: string) => `data-element="${esc(id)}"`;
-
-  // ---- scale: the whole plan as built, the same for every stage ----
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (const w of model.walls) for (const c of rectCorners(joinedRect(model, w))) { xs.push(c.x); ys.push(c.y); }
-  for (const r of model.rooms) { xs.push(r.x, r.x + r.w); ys.push(r.y, r.y + r.h); }
-  if (!xs.length) { xs.push(0, 1); ys.push(0, 1); }
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const margin = 24;
-  const N = SCALES.find((n) => ((maxX - minX) * 1000) / n <= DRAW.w - 2 * margin && ((maxY - minY) * 1000) / n <= DRAW.h - 2 * margin) ?? SCALES[SCALES.length - 1];
-  const k = 1000 / N;
-  const ox = DRAW.x + (DRAW.w - (maxX - minX) * k) / 2;
-  const oy = DRAW.y + (DRAW.h - (maxY - minY) * k) / 2;
-  const P = (p: Pt): Pt => ({ x: ox + (p.x - minX) * k, y: oy + (p.y - minY) * k });
-  const centre = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
-
-  parts.push(`<rect x="5" y="5" width="410" height="287" fill="none" stroke="#000" stroke-width="0.5"/>`);
-  parts.push(`<rect x="${DRAW.x}" y="${DRAW.y}" width="${DRAW.w}" height="${DRAW.h}" fill="none" stroke="#999" stroke-width="0.2"/>`);
-
-  // ---- rooms ----
-  for (const r of model.rooms) {
-    if (!vis.has(`room:${r.id}`)) continue;
-    const c = P({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
-    text(c.x, c.y, r.label.toUpperCase(), 3, `text-anchor="middle" fill="#888" ${de(`room:${r.id}`)}`);
-  }
+  const callouts: (() => void)[] = [];
+  const drainNo = new Map<string, string>();
+  const cableNotes: { room: Room; s: string }[] = [];
+  let wasteNumber = 0;
 
   // ---- floor planes and wastes ----
   for (const r of model.rooms) {
@@ -612,7 +582,9 @@ export function renderStageDiagram(model: PlanModel, elements: ViewElement[], op
       const a = P({ x: p.x, y: p.y });
       parts.push(`<rect x="${f1(a.x)}" y="${f1(a.y)}" width="${f1(p.w * k)}" height="${f1(p.h * k)}" fill="none" stroke="#2f78b7" stroke-width="0.2" stroke-dasharray="2 1" ${de(id)}/>`);
       const s = planeSurface(d, p);
-      text(a.x + 1.5, a.y + p.h * k - 1.5, `${p.label}: fall ${s.resolved && s.fall !== undefined ? `${f1(s.fall * 1000)} mm/m ${tag(s.basis)}` : "?"}`, 1.9, `fill="#2f78b7"`);
+      const fall = `${p.label}: fall ${s.resolved && s.fall !== undefined ? `${f1(s.fall * 1000)} mm/m ${tag(s.basis)}` : "?"}`;
+      const c = { x: a.x + (p.w * k) / 2, y: a.y + p.h * k - 4 };
+      callouts.push(() => labels.place(c, [fall], "#175e91", 2.5, "", "centre"));
     }
     for (const wst of d.wastes) {
       const id = `room:${r.id}:waste:${wst.id}`;
@@ -624,7 +596,6 @@ export function renderStageDiagram(model: PlanModel, elements: ViewElement[], op
       const grate = grateOutline(wst, info);
       if (grate) {
         poly(grate.map(P), `fill="#7a5230" fill-opacity="0.35" stroke="#7a5230" stroke-width="0.3"${dash} data-grate="1" ${de(id)}`);
-        if (info?.grateType === "tile-insert") text((a.x + b.x) / 2, (a.y + b.y) / 2 - 1.8, "tile insert", 1.5, `text-anchor="middle" fill="#7a5230"`);
       } else if (wst.kind === "linear") line(a, b, `stroke="#7a5230" stroke-width="1.2"${dash} ${de(id)}`);
       else parts.push(`<circle cx="${f1(a.x)}" cy="${f1(a.y)}" r="1.4" fill="none" stroke="#7a5230" stroke-width="0.4"${dash} ${de(id)}/>`);
       const o = outletPosition(wst, info);
@@ -632,15 +603,22 @@ export function renderStageDiagram(model: PlanModel, elements: ViewElement[], op
         const c = P({ x: o.x, y: o.y });
         parts.push(`<circle cx="${f1(c.x)}" cy="${f1(c.y)}" r="${f1(Math.max(0.6, ((o.diameter ?? 0.05) / 2) * k))}" fill="none" stroke="#c97a1e" stroke-width="0.3" data-outlet="1" ${de(id)}/>`);
       }
-      text((a.x + b.x) / 2, (a.y + b.y) / 2 + 3.2, `${wst.label} FL ${known(wst.level) ? `${mm(wst.level.value)} ${tag(wst.level.status)}` : "?"}`, 1.9, `text-anchor="middle" fill="#7a5230"`);
+      const no = `FW${++wasteNumber}`;
+      drainNo.set(id, no);
+      const level = known(wst.level) ? `${mm(wst.level.value)} ${tag(wst.level.status)}` : "?";
+      // Point the leader at the grate, clear of the channel centre where
+      // fixture centre lines and service points often coincide.
+      const target = { x: (3 * a.x + b.x) / 4, y: (3 * a.y + b.y) / 4 };
+      const lines = [`${no} FL ${level}`];
+      if (grate && info?.grateType === "tile-insert") lines.push("tile insert");
+      labels.reserve(target, 6, 6);
+      callouts.push(() => labels.place(target, lines, "#844717", 2.5, 'data-role="drain-tag"'));
     }
   }
 
   // ---- walls: the body only, then each visible layer as its own strip ----
-  for (const w of model.walls) {
-    if (!vis.has(`wall:${w.id}`)) continue;
-    poly(rectCorners(joinedRect(model, w, bodyExtent)).map(P), `fill="#d9d9d9" stroke="#222" stroke-width="0.35" ${de(`wall:${w.id}`)}`);
-  }
+  const shownWalls = model.walls.filter((w) => vis.has(`wall:${w.id}`));
+  drawing.walls(shownWalls, bodyExtent, (id) => de(`wall:${id}`));
   const layerFill: Record<string, string> = { board: "#f3e3c3", waterproofing: "#9ec9e8", adhesive: "#cfcfcf", tile: "#ffffff" };
   for (const w of model.walls) {
     const len = segLen(w.ax, w.ay, w.bx, w.by) || 1;
@@ -658,7 +636,7 @@ export function renderStageDiagram(model: PlanModel, elements: ViewElement[], op
         if (!inner.resolved || !outer.resolved) {
           // position unknown: say so where the layer would be, never draw a guessed strip
           const m = at(len / 2, 0.02);
-          text(m.x, m.y, `${layerLabel(l)} ? (position unresolved)`, 1.8, `text-anchor="middle" fill="#b00020" ${de(id)}`);
+          callouts.push(() => labels.place(m, [`${layerLabel(l)} ? (position unresolved)`], "#b00020", 2.4, de(id)));
           return;
         }
         poly([at(0, inner.offset!), at(len, inner.offset!), at(len, outer.offset!), at(0, outer.offset!)], `fill="${layerFill[l.kind]}" stroke="#555" stroke-width="0.15" ${de(id)}`);
@@ -667,7 +645,7 @@ export function renderStageDiagram(model: PlanModel, elements: ViewElement[], op
         const id = `wall:${w.id}:${side}:${name}`;
         if (!vis.has(id)) continue;
         const f = resolveFace(spec, name);
-        if (!f.resolved) { const m = at(len / 2, 0); text(m.x, m.y - 1, `${name} ?`, 1.8, `text-anchor="middle" fill="#b00020" ${de(id)}`); continue; }
+        if (!f.resolved) { const m = at(len / 2, 0); callouts.push(() => labels.place(m, [`${name} ?`], "#b00020", 2.4, de(id))); continue; }
         line(at(0, f.offset!), at(len, f.offset!), `${name === "existing" ? `stroke="#2f78b7" stroke-width="0.25" stroke-dasharray="1.2 0.8"` : `stroke="#8a5a1c" stroke-width="0.25" stroke-dasharray="0.6 0.6"`} ${de(id)}`);
       }
     }
@@ -683,128 +661,89 @@ export function renderStageDiagram(model: PlanModel, elements: ViewElement[], op
     }
     const points = r.heating.path.map(P);
     parts.push(`<polyline points="${points.map((p) => `${f1(p.x)},${f1(p.y)}`).join(" ")}" fill="none" stroke="#c64c19" stroke-width="0.5" ${de(id)}/>`);
-    points.forEach((p, i) => text(p.x+1, p.y-1, String(i+1), 1.8, `fill="#c64c19"`));
+    const numbers: { x: number; y: number }[] = [];
+    points.forEach((p, i) => {
+      const prev = points[i - 1];
+      const next = points[i + 1];
+      const right = (prev?.x ?? p.x) + (next?.x ?? p.x) <= 2 * p.x;
+      const above = (prev?.y ?? p.y) + (next?.y ?? p.y) >= 2 * p.y;
+      // Put the number beside the turn. At a tight U-bend the two outside
+      // positions can coincide, so use the clear side of the horizontal leg.
+      let x = p.x + (right ? 2.1 : -2.1), y = p.y;
+      if (numbers.some((n) => Math.abs(x - n.x) < 3 && Math.abs(y - n.y) < 2.7)) {
+        x = p.x;
+        y += above ? -2.1 : 2.1;
+      }
+      numbers.push({ x, y });
+      text(x, y + 0.7, String(i + 1), 2.05, `text-anchor="middle" fill="#9f3912" ${halo}`);
+      labels.reserve({ x, y }, 3, 2.5);
+      if (prev) labels.reserve({ x: (p.x + prev.x) / 2, y: (p.y + prev.y) / 2 }, Math.abs(p.x - prev.x) + 0.5, Math.abs(p.y - prev.y) + 0.5);
+    });
     const evidence = heatingEvidence(r, opts.products);
     const figure = (f: typeof evidence.figures.planRouteLength) => (f.value === undefined ? "?" : `${f.value} m ${tag(f.kind)}`);
-    if (points.length) text(points[0].x, points[0].y-4, `PROPOSED CABLE: route length along the drawn path in plan (XY projection) ${figure(evidence.figures.planRouteLength)}; along the sampled cable profile ${figure(evidence.figures.spatialRouteLength)}; trade review pending`, 1.8, `fill="#c64c19"`);
+    if (points.length) cableNotes.push({ room: r, s: `PROPOSED CABLE: route length along the drawn path in plan (XY projection) ${figure(evidence.figures.planRouteLength)}; along the sampled cable profile ${figure(evidence.figures.spatialRouteLength)}; trade review pending` });
   }
 
   // ---- openings ----
   for (const o of model.openings) {
     const id = `opening:${o.id}`;
     const w = model.walls.find((x) => x.id === o.wallId);
-    if (!vis.has(id) || !w) continue;
-    const [t0, t1] = openingSpan(w, o);
-    const ext = bodyExtent(w);
-    const d = { x: (w.bx - w.ax), y: (w.by - w.ay) };
-    const n = sideNormal(w, "right");
-    const at = (t: number, s: number) => ({ x: w.ax + d.x * t + n.x * s, y: w.ay + d.y * t + n.y * s });
-    poly([at(t0, ext.zMin), at(t1, ext.zMin), at(t1, ext.zMax), at(t0, ext.zMax)].map(P), `fill="#fff" stroke="#222" stroke-width="0.25" ${de(id)}`);
-    const c = P(at((t0 + t1) / 2, (ext.zMin + ext.zMax) / 2));
-    const len = segLen(w.ax, w.ay, w.bx, w.by);
-    text(c.x, c.y - 3.2, `${o.kind === "door" ? "D" : "W"} ${mm(o.width)} ${tag(dimStatus(o.widthDefaulted))}`, 2.2, `text-anchor="middle"`);
-    text(c.x, c.y + 4.6, `c/l ${mm(o.t * len)} ${tag("entered")} from A`, 1.9, `text-anchor="middle" fill="#444"`);
+    if (vis.has(id) && w) drawing.opening(o, w, bodyExtent(w), de(id));
   }
 
-  // ---- wall length dimensions ----
-  for (const w of model.walls) {
-    if (!vis.has(`wall:${w.id}`)) continue;
-    const len = segLen(w.ax, w.ay, w.bx, w.by);
-    const mid = { x: (w.ax + w.bx) / 2, y: (w.ay + w.by) / 2 };
-    const nr = sideNormal(w, "right");
-    const outward = (centre.x - mid.x) * nr.x + (centre.y - mid.y) * nr.y > 0 ? { x: -nr.x, y: -nr.y } : nr;
-    const off = 14 / k;
-    const a = P({ x: w.ax + outward.x * off, y: w.ay + outward.y * off });
-    const b = P({ x: w.bx + outward.x * off, y: w.by + outward.y * off });
-    line(a, b, `stroke="#000" stroke-width="0.18"`);
-    for (const e of [a, b]) line({ x: e.x - 1, y: e.y - 1 }, { x: e.x + 1, y: e.y + 1 }, `stroke="#000" stroke-width="0.3"`);
-    const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-    const upright = angle > 90 || angle < -90 ? angle + 180 : angle;
-    const m = { x: (a.x + b.x) / 2 + outward.x * 1.8, y: (a.y + b.y) / 2 + outward.y * 1.8 };
-    const onLine = (["left", "right"] as const).some((side) => { const f = resolveFace(w.sides?.[side], "existing"); return f.resolved && Math.abs(f.offset!) < 1e-4; });
-    parts.push(`<text x="${f1(m.x)}" y="${f1(m.y)}" font-size="2.4" text-anchor="middle" dominant-baseline="middle" transform="rotate(${f1(upright)} ${f1(m.x)} ${f1(m.y)})" data-dim="${esc(w.id)}">${esc(`${mm(len)} ENT · ${wallName(w)} A→B ${onLine ? "(existing surface)" : "(drawn line)"}`)}</text>`);
+  drawing.dimensions(shownWalls);
+  drawing.fixtures(vis, stopgapDash(opts.stopgap, "fixtures"));
+  for (const show of callouts) show();
+  const routeKey = cableNotes.length * 12 <= drawing.keyHeight && !elements.some((el) => el.type === "fixture");
+  if (routeKey) cableNotes.forEach(({ room, s }, i) => {
+    const y = 264 - drawing.keyHeight + 5 + i * 12;
+    const id = `room:${room.id}`;
+    if (vis.has(id)) text(136, y, room.label.toUpperCase(), 3.2, `text-anchor="middle" font-weight="bold" ${de(id)}`, 190);
+    text(136, y + 5, s, 2.55, 'text-anchor="middle" fill="#9f3912"', 190);
+  });
+  for (const r of model.rooms) {
+    if (!vis.has(`room:${r.id}`) || (routeKey && cableNotes.some((n) => n.room === r))) continue;
+    const c = P({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+    labels.place(c, [r.label.toUpperCase()], "#506679", 3.55, de(`room:${r.id}`), "room");
   }
-
-  // ---- fixtures and service points ----
-  const fixtureNo = new Map(model.items.map((it, i) => [it.id, `F${i + 1}`]));
-  for (const it of model.items) {
-    if (!vis.has(`item:${it.id}`)) continue;
-    const pg = itemPolygon(it);
-    if (!pg) continue;
-    const cat = catalogForItem(it);
-    poly(pg.map(P), `fill="#fff" stroke="#444" stroke-width="0.3"${cat?.stopgap ? ` stroke-dasharray="1.2 0.6"` : stopgapDash(opts.stopgap, "fixtures")} ${de(`item:${it.id}`)}`);
-    if(it.installationGeometry){
-      for(const r of clearanceRegions(model,it))if(r.resolved)poly(r.polygon.map(P),`fill="none" stroke="#8c6496" stroke-dasharray="1 1" stroke-width="0.2" data-access="${esc(r.id)}"`);
-      for(const p of it.installationGeometry.fixings??[]){const r=localPointReading(model,it,p);if(r.x!==undefined && r.y!==undefined){const xy=P({x:r.x,y:r.y});parts.push(`<circle cx="${f1(xy.x)}" cy="${f1(xy.y)}" r="0.7" fill="#8c6496" data-fixing="${esc(p.id)}"/>`);}}
-    }
-
-    const c = P({ x: it.x, y: it.y });
-    if(it.installation){const lv=installationReading(model,it);text(c.x,c.y-4,lv.bottom===undefined?"INSTALLATION LEVEL ?":`BOTTOM ${mm(lv.bottom)} ${tag(lv.basis as RowStatus)}`,1.7,`text-anchor="middle"`);}
-    text(c.x, c.y, fixtureNo.get(it.id)!, 2.6, `text-anchor="middle" dominant-baseline="middle" font-weight="bold"`);
-    if (it.anchor && anchorPose(model, it).resolved) text(c.x, c.y + 3.4, `${mm(it.anchor.distance)} ${tag(it.anchor.status)} from ${it.anchor.from.toUpperCase()} · ${mm(it.anchor.gap)} ${tag(it.anchor.status)} off ${it.anchor.face}`, 1.8, `text-anchor="middle" fill="#444"`);
-  }
-  for (const it of model.items) {
-    roughIn(model, it).forEach((r, i) => {
-      const id = `item:${it.id}:sp:${r.pointId}`;
-      if (!vis.has(id)) return;
-      const fill = r.service === "waste" ? "#7a5230" : r.service === "water" ? "#2f78b7" : "#c0392b";
-      if (r.x === undefined || r.y === undefined) return; // listed under Rough-in with "?"; never placed where it is not known
-      const p = P({ x: r.x, y: r.y });
-      parts.push(`<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="1.1" fill="${fill}" ${de(id)}/>`);
-      text(p.x + 1.5, p.y - 1.2, `${fixtureNo.get(it.id)}.${i + 1}`, 1.8, `fill="${fill}"`);
-    });
-  }
-
-  // ---- scale bar ----
-  const sbY = DRAW.y + DRAW.h - 6;
-  for (let i = 0; i < 2; i++) parts.push(`<rect x="${f1(DRAW.x + 6 + i * 0.5 * k)}" y="${f1(sbY)}" width="${f1(0.5 * k)}" height="1.5" fill="${i % 2 ? "#fff" : "#000"}" stroke="#000" stroke-width="0.2"/>`);
-  text(DRAW.x + 6, sbY - 1, "0", 2);
-  text(DRAW.x + 6 + k, sbY - 1, "1 m", 2);
-  text(DRAW.x + 6, sbY + 4.5, `Scale 1:${N} at A3. Orientation not recorded. Dimensions in mm.`, 2);
+  labels.finish();
 
   // ---- panel ----
-  let y = 14;
-  let overflowed = false;
-  const PANEL_BOTTOM = 228;
-  const x0 = PANEL.x;
-  const heading = (s: string) => { if (y > PANEL_BOTTOM) return; text(x0, y, s, 2.8, `font-weight="bold"`); y += 4; };
-  const row = (s: string, size = 2.1, extra = "") => {
-    const max = Math.floor((PANEL.w - 4) / (size * 0.52));
-    const lines: string[] = [];
-    let cur = "";
-    for (const word of s.split(" ")) {
-      if ((cur + " " + word).trim().length > max && cur) { lines.push(cur); cur = word; } else cur = (cur + " " + word).trim();
-    }
-    if (cur) lines.push(cur);
-    for (const [i, l] of lines.entries()) {
-      if (y > PANEL_BOTTOM) { if (!overflowed) { text(x0, y, "… more: see the specification sheet / get_diagram_view", 2, `fill="#666"`); overflowed = true; } return; }
-      text(x0 + (i ? 3 : 0), y, l, size, extra);
-      y += size + 1;
-    }
-  };
+  const { heading, row, gap } = notes(parts, planPanel, "… more: see the specification sheet / get_diagram_view");
   const limitRows = (rows: { s: string; extra?: string }[], max: number) => {
     rows.slice(0, max).forEach((r) => row(r.s, 2.1, r.extra ?? ""));
     if (rows.length > max) row(`… ${rows.length - max} more: see the specification sheet`, 2, `fill="#666"`);
   };
 
+  const acks = opts.acknowledged ?? [];
+  if (acks.length) {
+    heading(`Exported past ${acks.length} blocking finding(s)`);
+    acks.forEach((a) => row(`• ${a.code} (${a.ref}), ${a.by}: ${a.reason}`, 2.3, 'fill="#b00020"'));
+  } else if (!opts.date) {
+    const blocking = opts.findings.filter((f) => f.severity === "blocking");
+    if (blocking.length) { heading(`Blocking (${blocking.length}): not exportable yet`); limitRows(blocking.map((f) => ({ s: `• ${f.message}`, extra: `fill="#b00020"` })), 6); }
+  }
+
   heading(`Stage: ${opts.label}`);
   row(`Shows ${elements.length} element(s) of the one project model; everything else is hidden, not removed.`);
-  row("Status: SC site-confirmed · M measured · PUB published · P proposed · E estimated · DER derived · ENT entered · DEF default · ? unknown");
+  row("Status: SC site-confirmed · M measured · PUB published · P proposed · E estimated · DER derived · MOD modelled · NAM named · ENT entered · DEF default · ? unknown");
   row(`Not modelled, never drawn: ${catalogue(model).notModelled.map((s) => s.split(" (")[0]).join("; ")}.`, 1.9, `fill="#666"`);
   if (opts.stopgap) {
     heading("STOPGAP VIEW: not recorded");
     for (const line of notRecordedLines(opts.stopgap)) row(line, 2.1, `fill="#b00020"`);
     row(`Drawn dashed as stand-ins: ${opts.stopgap.dashed.map((l) => LAYERS.find((x) => x.id === l)?.label ?? l).join("; ") || "none"}.`, 1.9, `fill="#666"`);
   }
-  y += 2;
+  gap();
 
   const byType = (...types: ElementType[]) => elements.filter((e) => types.includes(e.type));
   const rowsFor = (els: ViewElement[]) => els.map((el) => {
     // compact heating on the plan: the headline figures only; every row is on the specification sheet
     const headline = ["manufacturer", "model", "product length (m)", "rated output (W)", "derived spacing min (mm)", "derived spacing max (mm)", "plan route length (m)", "spatial route length, sampled profile (m)"];
     const rs = specRows(model, el, opts.products, opts.compact).filter((r) => !["kind", "service"].includes(r.property) && !(opts.compact && el.type === "heating" && !headline.includes(r.property)));
-    return { s: `${el.label}: ${rs.map((r) => `${r.property.replace(/ \(mm\)$/, "")} ${r.value === "?" ? "?" : `${r.value} ${tag(r.status)}`}`).join(" · ")}`, extra: de(el.id) };
+    const no = drainNo.get(el.id) ?? drawing.serviceNo.get(el.id);
+    return { s: `${no ? no + " " : ""}${el.label}: ${rs.map((r) => `${r.property.replace(/ \(mm\)$/, "")} ${r.value === "?" ? "?" : `${r.value} ${tag(r.status)}`}`).join(" · ")}`, extra: de(el.id) };
   });
+  if (!routeKey) for (const note of cableNotes) row(note.s, 1.95, 'fill="#9f3912"');
   const fixtureElements = byType("fixture");
   if (fixtureElements.length) {
     heading("Fixtures — exact selection");
@@ -815,7 +754,7 @@ export function renderStageDiagram(model: PlanModel, elements: ViewElement[], op
       const details = exact ? `${[exact.manufacturer, exact.model].filter(Boolean).join(" ")} · ${Object.entries(IDENTITY_FIELDS).map(([key, label]) => `${label} ${identityText(identity[key as IdentityKey])}`).join(" · ")}` : el.label;
       return { s: `${fixtureNo.get(it.id)}: ${details} · selection ${it.selectionStatus ?? "unknown"}`, extra: de(el.id) };
     }), 6);
-    y += 2;
+    gap();
   }
   const sections: [string, ViewElement[], number][] = [
     ["Wall faces and layers (mm from drawn line)", byType("face", "wall-layer"), 10],
@@ -827,37 +766,18 @@ export function renderStageDiagram(model: PlanModel, elements: ViewElement[], op
     if (!els.length) continue;
     heading(title);
     limitRows(rowsFor(els), max);
-    y += 2;
+    gap();
   }
 
   const unresolved = opts.findings.filter((f) => f.severity === "advisory");
   heading(`Unresolved in this view (${unresolved.length})`);
   limitRows(unresolved.map((f) => ({ s: `• ${f.message}`, extra: `fill="#7a3b00"` })), 8);
-  y += 2;
-  const acks = opts.acknowledged ?? [];
-  if (acks.length) {
-    heading(`Exported past ${acks.length} blocking finding(s)`);
-    limitRows(acks.map((a) => ({ s: `• ${a.code} (${a.ref}), ${a.by}: ${a.reason}`, extra: `fill="#b00020"` })), 6);
-  } else if (!opts.date) {
-    const blocking = opts.findings.filter((f) => f.severity === "blocking");
-    if (blocking.length) { heading(`Blocking (${blocking.length}): not exportable yet`); limitRows(blocking.map((f) => ({ s: `• ${f.message}`, extra: `fill="#b00020"` })), 6); }
-  }
-
-  const tb = model.sheetSet?.titleBlock ?? {};
-  const tbY = 236;
-  parts.push(`<rect x="${x0 - 2}" y="${tbY}" width="${PANEL.w}" height="${292 - tbY - 3}" fill="none" stroke="#000" stroke-width="0.35"/>`);
-  const tby = (i: number) => tbY + 5 + i * 5.2;
-  text(x0, tby(0), `Project: ${tb.project?.trim() || "?"}`, 2.6, `font-weight="bold"`);
-  text(x0, tby(1), `Site / room: ${tb.site?.trim() || "?"}`, 2.4);
-  text(x0, tby(2), `Stage diagram: ${opts.label}`, 2.4);
-  text(x0, tby(3), `Scale 1:${N} @ A3 · ${opts.date ? `Exported ${opts.date} · not a revision of A-01` : "PREVIEW, not exported"}`, 2.4);
-  text(x0, tby(4), `Prepared by: ${tb.preparedBy?.trim() || "?"} · Plan: ${model.name}`, 2.2);
-  text(x0, tby(5), opts.note ? `Note: ${opts.note}` : "", 2.1);
-  parts.push(`<rect x="${x0 - 2}" y="${tby(6) - 3.4}" width="${PANEL.w}" height="7" fill="#b00020"/>`);
-  text(x0 + PANEL.w / 2 - 2, tby(6) + 1.2, "PROPOSED · FOR TRADE REVIEW · NOT AS-BUILT · NOT A COMPLIANCE CERTIFICATE", 2.1, `text-anchor="middle" fill="#fff" font-weight="bold"`);
+  gap();
+  titleBlock(parts, planPanel, model, `Stage diagram: ${opts.label}`,
+    `Scale 1:${N} @ A3 · ${opts.date ? `Exported ${opts.date} · not a revision of A-01` : "PREVIEW, not exported"}`, opts.note);
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${PAPER.w}mm" height="${PAPER.h}mm" viewBox="0 0 ${PAPER.w} ${PAPER.h}" font-family="Helvetica, Arial, sans-serif" data-sheet="stage-view" data-scale="${N}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${PAPER.w}mm" height="${PAPER.h}mm" viewBox="0 0 ${PAPER.w} ${PAPER.h}" font-family="Arial, Helvetica, sans-serif" fill="${ink}" data-sheet="stage-view" data-scale="${N}">`,
     `<metadata id="stage-view">${esc(JSON.stringify({ label: opts.label, elements: elements.map((e) => e.id) }))}</metadata>`,
     `<rect width="${PAPER.w}" height="${PAPER.h}" fill="#fff"/>`,
     ...parts,

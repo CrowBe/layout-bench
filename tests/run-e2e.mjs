@@ -9,8 +9,9 @@
  *   UPDATE_SHOTS=1 npm run test:e2e       save screenshots over the tracked ones in shots/
  *
  * A suite that prints a line starting "SKIP:" and exits 0 is reported as skipped with that
- * reason; any other non-zero exit is a failure and its output tail is shown.
+ * reason. Failed suites print their diagnostics as they finish.
  */
+import { createServer } from "vite";
 import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,26 +19,25 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const filters = process.argv.slice(2);
-const suites = readdirSync(here).filter((f) => f.endsWith(".e2e.mjs") && (!filters.length || filters.some((x) => f.includes(x)))).sort();
-const jobs = Math.max(1, Number(process.env.E2E_JOBS ?? 3));
+const available = readdirSync(here).filter(f => f.endsWith(".e2e.mjs"));
+const missing = filters.filter(x => !available.some(f => f.includes(x)));
+if (missing.length) throw new Error(`No E2E suites match ${missing.join(", ")}`);
+const suites = available.filter(f => !filters.length || filters.some(x => f.includes(x))).sort();
+const jobs = Number(process.env.E2E_JOBS ?? 3);
 const timeoutMs = Number(process.env.E2E_TIMEOUT_MS ?? 600_000);
-
-async function waitFor(url, ms = 60_000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    try { if ((await fetch(url)).ok) return; } catch { /* not up yet */ }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error(`${url} did not come up within ${ms / 1000}s`);
-}
+if (!suites.length) throw new Error("No E2E suites found");
+if (!Number.isSafeInteger(jobs) || jobs < 1) throw new Error("E2E_JOBS must be a positive integer");
+if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw new Error("E2E_TIMEOUT_MS must be a positive integer");
 
 let server;
 let base = process.env.ALZA_BASE_URL;
 if (!base) {
-  const port = process.env.E2E_PORT ?? "5250";
+  // Bind the same address the suites use, even on IPv6-first hosts. Own the
+  // server directly so a port conflict fails immediately and teardown closes it.
+  const port = Number(process.env.E2E_PORT ?? 5250);
+  server = await createServer({ root: join(here, ".."), server: { host: "127.0.0.1", port, strictPort: true, hmr: false, watch: null } });
+  await server.listen();
   base = `http://127.0.0.1:${port}/`;
-  server = spawn("npx", ["vite", "--port", port, "--strictPort"], { cwd: join(here, ".."), stdio: "ignore" });
-  await waitFor(base);
 }
 
 const run = (suite) => new Promise((resolve) => {
@@ -63,12 +63,17 @@ await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () 
     const r = await run(queue.shift());
     results.push(r);
     console.log(`${r.status.padEnd(4)} ${r.suite.replace(".e2e.mjs", "")} (${r.seconds}s)${r.reason ? ` - ${r.reason}` : ""}`);
+    if (r.status === "FAIL") {
+      const lines = r.out.trim().split("\n");
+      const excerpt = lines.length > 40 ? [...lines.slice(0, 20), "…", ...lines.slice(-20)] : lines;
+      if (r.signal) console.error(`${r.suite} stopped by ${r.signal} (timeout ${timeoutMs / 1000}s)`);
+      console.error(excerpt.join("\n"));
+    }
   }
 }));
-server?.kill();
+await server?.close();
 
 const failed = results.filter((r) => r.status === "FAIL");
-for (const r of failed) console.log(`\n--- ${r.suite}${r.signal ? ` (killed: ${r.signal}, timeout ${timeoutMs / 1000}s)` : ""} ---\n${r.out.split("\n").slice(-12).join("\n")}`);
 const count = (s) => results.filter((r) => r.status === s).length;
 console.log(`\n${count("PASS")} passed, ${count("SKIP")} skipped, ${failed.length} failed of ${results.length}`);
 process.exit(failed.length ? 1 : 0);

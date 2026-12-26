@@ -4,7 +4,7 @@
  * what, open decisions, the fixture schedule read from the model, A-01 and the 3D renders). Nothing
  * is redrawn here: each page is the saved SVG or HTML, printed by Chromium. Run the generators first.
  *
- *   npm run stage-pack && npm run sample-sheets && npm run printables
+ *   npm run stage-pack && npm run sample-sheets && node stage-shots.mjs && npm run printables
  *
  * A stage pack leaves out a wall elevation that shows nothing new at that stage (no fitting,
  * service point, opening or the wall itself appears on it for the first time): its plan and
@@ -117,7 +117,7 @@ const SHEET_CSS: Record<Paper, string> = {
   A3: `@page{size:420mm 297mm;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font:10.5pt Helvetica,Arial,sans-serif;color:#111}
 .sheet{width:420mm;height:297mm;padding:12mm 14mm 10mm;position:relative;overflow:hidden;page-break-after:always;border:0}`,
   A4: `@page{size:297mm 210mm;margin:9mm 11mm 10mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font:9.5pt Helvetica,Arial,sans-serif;color:#111}
-.sheet{width:100%;border:0}.frame{display:none}.sheet>.cols{height:auto!important}.sheet .small{font-size:8pt}.sheet .tiny{font-size:7pt}.hero{max-height:80mm;object-fit:contain}`,
+.sheet{width:100%;border:0}.frame{display:none}.sheet>.cols{height:auto!important}.sheet .small{font-size:8pt}.sheet .tiny{font-size:7pt}.hero{max-height:80mm;object-fit:contain}.sheet .renders img{height:42mm;object-fit:contain;background:#dedede}`,
 };
 const PAGE_CSS = (paper: Paper) => `${SHEET_CSS[paper]}
 .frame{position:absolute;inset:5mm;border:0.5mm solid #000}
@@ -127,7 +127,10 @@ h1{font-size:22pt;margin:0 0 2mm}h2{font-size:12.5pt;margin:4mm 0 1.5mm;border-b
 table{border-collapse:collapse;width:100%}td,th{border:0.2mm solid #bbb;padding:0.9mm 1.4mm;text-align:left;vertical-align:top}th{background:#eee}
 .cols{display:grid;gap:7mm}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:1fr 1fr 1fr}
 ul,ol{margin:0;padding-left:5mm}li{margin:0.5mm 0}
-.renders{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}.renders figure{margin:0}.renders img{width:100%;border:0.2mm solid #999;display:block}.renders figcaption{font-size:8.5pt;margin-top:1mm}
+.renders{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}.renders figure{margin:0}.renders img{width:100%;border:0.2mm solid #999;display:block}.renders figcaption{font-size:8.5pt;margin-top:1mm;line-height:1.15}
+.route-pair{display:flex;aspect-ratio:1.55;border:0.2mm solid #999;align-items:center}
+.sheet .route-pair img{width:60%;height:100%;object-fit:cover;border:0}
+.route-pair svg{width:40%;height:100%}
 .tag{font-weight:bold}`;
 
 const dataUri = (p: string) => `data:image/png;base64,${readFileSync(p).toString("base64")}`;
@@ -190,7 +193,7 @@ type Toc = { title: string; first: number; count: number }[];
 
 function coverPage(pack: Pack, toc: Toc, total: number, paper: Paper): string {
   const overview = pack.slug.startsWith("00");
-  const hero = overview && existsSync(join(RENDERS, "stage-6-fit-out.png")) ? `<img class="hero" src="${dataUri(join(RENDERS, "stage-6-fit-out.png"))}" style="width:100%;border:0.2mm solid #999">` : "";
+  const hero = overview && existsSync(join(RENDERS, "09-fit-out.png")) ? `<img class="hero" src="${dataUri(join(RENDERS, "09-fit-out.png"))}" style="width:100%;border:0.2mm solid #999">` : "";
   const prefix = pack.slug.slice(0, 2);
   const trades = TRADES.filter(([, keys]) => keys.includes(prefix)).map(([t]) => t);
   const contents = toc.map((t) => `<tr><td>${esc(t.title)}</td><td style="text-align:right;white-space:nowrap">${t.count === 1 ? t.first : `${t.first}–${t.first + t.count - 1}`}</td></tr>`).join("");
@@ -231,15 +234,41 @@ function schedulePage(): string {
 <table class="tiny"><tr><th>No.</th><th>Item</th><th>Product</th><th>Selection</th><th>Envelope W × D × H</th><th>Set-out</th><th>Height</th><th>Service points (up above finished floor; across the fixture's centreline facing it, left −; out from the wall face)</th></tr>${scheduleRows()}</table>`);
 }
 
-function rendersPage(): string {
+/** The cable has no resolved Z. Pair the membrane with the actual plan geometry
+ * so the reader can distinguish stages 4 and 5 without projecting a fictitious level. */
+async function cableInset() {
+  const plan = readFileSync(join(STAGES, "05-heating-cable", "plan.svg"), "utf8");
+  await tab.setContent(plan);
+  return tab.evaluate(() => {
+    const svg = document.querySelector("svg")!;
+    const route = svg.querySelector('polyline[data-element$=":heating"]');
+    if (!route) throw new Error("The heating stage plan has no proposed route");
+    const geometry = svg.querySelectorAll('polygon[data-element], rect[data-element$=":heating"], polyline[data-element$=":heating"]');
+    svg.replaceChildren(...geometry);
+    const b = svg.getBBox();
+    svg.setAttribute("viewBox", `${b.x - 6} ${b.y - 6} ${b.width + 12} ${b.height + 12}`);
+    route.setAttribute("stroke-width", "1.35");
+    return svg.outerHTML;
+  });
+}
+
+async function rendersPage(): Promise<string> {
   const shots = [
-    ["finished-top.png", "Finished room, from above"], ["finished-walk.png", "Finished room, eye level"],
-    ["stage-1-post-demolition.png", "1. Post-demolition"], ["stage-2-rough-in.png", "2–3. Frame and rough-in"],
-    ["stage-3-board-and-window.png", "Board and window"], ["stage-4-waterproofing.png", "4. Waterproofing"],
-    ["stage-5-screed-and-tiles.png", "5–8. Screed and tiles"], ["stage-6-fit-out.png", "9. Fit-out"],
-  ].filter(([f]) => existsSync(join(RENDERS, f)));
-  return page(`<h1>The room in 3D, stage by stage</h1><p class="small muted">Renders of the same model the drawings come from (shots/renovation-3d). For orientation only: dimension from the drawings.</p>
-<div class="renders">${shots.map(([f, c]) => `<figure><img src="${dataUri(join(RENDERS, f))}"><figcaption>${esc(c)}</figcaption></figure>`).join("")}</div>`);
+    ["finished-orbit.png", "Finished room, cutaway"], ["finished-top.png", "Finished room, from above"],
+    ["finished-walk.png", "Finished room, eye level"],
+    ...PHASES.map(p => [`${p.slug}.png`, p.slug === "05-heating-cable" ? "5. Proposed cable route in plan · level ?" : p.label]),
+  ];
+  for (const [file] of shots) {
+    if (!existsSync(join(RENDERS, file))) throw new Error(`Missing ${file}. Run node stage-shots.mjs before printing.`);
+  }
+  const inset = await cableInset();
+  const figures = shots.map(([file, caption]) => {
+    const img = `<img src="${dataUri(join(RENDERS, file))}">`;
+    const view = file === "05-heating-cable.png" ? `<div class="route-pair">${img}${inset}</div>` : img;
+    return `<figure>${view}<figcaption>${esc(caption)}</figcaption></figure>`;
+  });
+  return page(`<h1>The room in 3D, stage by stage</h1><p class="small muted">Use the drawings for dimensions. Stage 5 shows the proposed cable path beside the membrane because the cable level is unresolved.</p>
+<div class="renders">${figures.join("")}</div>`);
 }
 
 // ---- print ----------------------------------------------------------------------------------------
@@ -386,7 +415,7 @@ async function bindPack(pack: Pack, paper: Paper): Promise<number> {
   for (const part of pack.parts) printed.push({ part, pdf: await merge(await printPart(part, paper, pack.slug.startsWith("00") ? part.title : `${pack.title}: ${part.title}`)) });
   const css = `<!doctype html><meta charset="utf-8"><style>${PAGE_CSS(paper)}</style>`;
   const overview = pack.slug.startsWith("00");
-  const tail = overview ? [await PDFDocument.load(await printHtml(`${css}${rendersPage()}`))] : [];
+  const tail = overview ? [await PDFDocument.load(await printHtml(css + await rendersPage()))] : [];
   const tailPages = tail.reduce((n, d) => n + d.getPageCount(), 0);
   // the front matter's page numbers depend on its own length; on A4 a table may run on, so settle it
   const fixed = overview ? [indexPage(), schedulePage()] : [];
@@ -438,7 +467,7 @@ try {
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   writeFileSync(join(OUT, "README.md"), [
     `# Printable packs: ${model.name}`, "",
-    "Generated by `npm run printables` (after `npm run stage-pack` and `npm run sample-sheets`). One pack per construction stage, plus an overview to start from. Print at 100 % (actual size), never \"fit to page\", so the 1:20 drawings scale.", "",
+    "Generated by `npm run printables` after `npm run stage-pack`, `npm run sample-sheets` and `node stage-shots.mjs`. One pack per construction stage, plus an overview to start from. Print at 100 % (actual size), never \"fit to page\", so the 1:20 drawings scale.", "",
     "| Pack | A4 | A3 landscape |", "| --- | --- | --- |",
     ...packs.map((p, i) => `| ${p.title} | [${n.A4[i]} pages](A4/${p.slug}.pdf) | [${n.A3[i]} pages](A3/${p.slug}.pdf) |`),
     `| All packs | ${sum(n.A4)} pages | ${sum(n.A3)} pages |`, "",

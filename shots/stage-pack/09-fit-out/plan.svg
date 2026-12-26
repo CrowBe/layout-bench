@@ -1,171 +1,248 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297" font-family="Helvetica, Arial, sans-serif" data-sheet="stage-view" data-scale="20">
+<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297" font-family="Arial, Helvetica, sans-serif" fill="#193349" data-sheet="stage-view" data-scale="20">
 <metadata id="stage-view">{&quot;label&quot;:&quot;9. Fit-out: fixtures and their service points&quot;,&quot;elements&quot;:[&quot;wall:wall_n&quot;,&quot;wall:wall_e&quot;,&quot;wall:wall_s&quot;,&quot;wall:wall_w&quot;,&quot;wall:wall_n:right:wall_n_tile&quot;,&quot;wall:wall_e:right:wall_e_tile&quot;,&quot;wall:wall_s:right:wall_s_tile&quot;,&quot;wall:wall_w:right:wall_w_tile&quot;,&quot;opening:window_n&quot;,&quot;opening:door_s&quot;,&quot;room:bathroom&quot;,&quot;room:bathroom:substrate&quot;,&quot;room:bathroom:floor:floor_tile&quot;,&quot;room:bathroom:waste:linear_drain&quot;,&quot;room:bathroom:waste:square_waste&quot;,&quot;item:bath&quot;,&quot;item:bath_mixer&quot;,&quot;item:bath_mixer:sp:body&quot;,&quot;item:bath_waste&quot;,&quot;item:basin_mixer&quot;,&quot;item:shower_system&quot;,&quot;item:shower_system:sp:inlet&quot;,&quot;item:shower_mixer&quot;,&quot;item:shower_mixer:sp:body&quot;,&quot;item:towel_rail&quot;,&quot;item:towel_rail_2&quot;,&quot;item:vanity&quot;,&quot;item:shaving_cabinet&quot;,&quot;item:toilet&quot;,&quot;item:toilet:sp:waste&quot;,&quot;item:toilet:sp:water&quot;,&quot;item:toilet:sp:power&quot;,&quot;item:screen&quot;]}</metadata>
 <rect width="420" height="297" fill="#fff"/>
-<rect x="5" y="5" width="410" height="287" fill="none" stroke="#000" stroke-width="0.5"/>
-<rect x="12" y="12" width="248" height="268" fill="none" stroke="#999" stroke-width="0.2"/>
-<text x="136" y="146" font-size="3" text-anchor="middle" fill="#888" data-element="room:bathroom">BATHROOM</text>
-<polygon points="88.25,75.5 88.25,125.5 83.25,125.5 83.25,75.5" fill="#7a5230" fill-opacity="0.35" stroke="#7a5230" stroke-width="0.3" data-grate="1" data-element="room:bathroom:waste:linear_drain"/>
-<text x="85.75" y="103.7" font-size="1.9" text-anchor="middle" fill="#7a5230">Lauxes Next Gen 35 channel 1000 × 100 × 35, brushed nickel, 50 mm outlet WO50-BN FL ?</text>
-<polygon points="133,173 139,173 139,179 133,179" fill="#7a5230" fill-opacity="0.35" stroke="#7a5230" stroke-width="0.3" data-grate="1" data-element="room:bathroom:waste:square_waste"/>
-<text x="136" y="174.2" font-size="1.5" text-anchor="middle" fill="#7a5230">tile insert</text>
-<text x="136" y="179.2" font-size="1.9" text-anchor="middle" fill="#7a5230">Kano 316 tile-insert waste 120 × 120, brushed nickel, 50 mm outlet FL ?</text>
-<polygon points="196,68.25 76,68.25 76,63.25 196,63.25" fill="#d9d9d9" stroke="#222" stroke-width="0.35" data-element="wall:wall_n"/>
-<polygon points="191,228.75 191,63.25 196,63.25 196,228.75" fill="#d9d9d9" stroke="#222" stroke-width="0.35" data-element="wall:wall_e"/>
-<polygon points="76,223.75 196,223.75 196,228.75 76,228.75" fill="#d9d9d9" stroke="#222" stroke-width="0.35" data-element="wall:wall_s"/>
-<polygon points="81,63.25 81,228.75 76,228.75 76,63.25" fill="#d9d9d9" stroke="#222" stroke-width="0.35" data-element="wall:wall_w"/>
-<polygon points="80.75,68.75 191.25,68.75 191.25,69.25 80.75,69.25" fill="#ffffff" stroke="#555" stroke-width="0.15" data-element="wall:wall_n:right:wall_n_tile"/>
-<polygon points="190.5,68 190.5,224 190,224 190,68" fill="#ffffff" stroke="#555" stroke-width="0.15" data-element="wall:wall_e:right:wall_e_tile"/>
-<polygon points="191.25,223.25 80.75,223.25 80.75,222.75 191.25,222.75" fill="#ffffff" stroke="#555" stroke-width="0.15" data-element="wall:wall_s:right:wall_s_tile"/>
-<polygon points="81.5,224 81.5,68 82,68 82,224" fill="#ffffff" stroke="#555" stroke-width="0.15" data-element="wall:wall_w:right:wall_w_tile"/>
-<polygon points="90.75,63.25 181.25,63.25 181.25,68.25 90.75,68.25" fill="#fff" stroke="#222" stroke-width="0.25" data-element="opening:window_n"/>
-<text x="136" y="62.55" font-size="2.2" text-anchor="middle">W 1810 ?</text>
-<text x="136" y="70.35" font-size="1.9" text-anchor="middle" fill="#444">c/l 1105 ENT from A</text>
-<polygon points="129.25,228.75 89.25,228.75 89.25,223.75 129.25,223.75" fill="#fff" stroke="#222" stroke-width="0.25" data-element="opening:door_s"/>
-<text x="109.25" y="223.05" font-size="2.2" text-anchor="middle">D 800 ?</text>
-<text x="109.25" y="230.85" font-size="1.9" text-anchor="middle" fill="#444">c/l 1640 ENT from A</text>
-<line x1="80.75" y1="54" x2="191.25" y2="54" stroke="#000" stroke-width="0.18"/>
-<line x1="79.75" y1="53" x2="81.75" y2="55" stroke="#000" stroke-width="0.3"/>
-<line x1="190.25" y1="53" x2="192.25" y2="55" stroke="#000" stroke-width="0.3"/>
-<text x="136" y="52.2" font-size="2.4" text-anchor="middle" dominant-baseline="middle" transform="rotate(0 136 52.2)" data-dim="wall_n">2210 ENT · n A→B (drawn line)</text>
-<line x1="205.25" y1="68" x2="205.25" y2="224" stroke="#000" stroke-width="0.18"/>
-<line x1="204.25" y1="67" x2="206.25" y2="69" stroke="#000" stroke-width="0.3"/>
-<line x1="204.25" y1="223" x2="206.25" y2="225" stroke="#000" stroke-width="0.3"/>
-<text x="207.05" y="146" font-size="2.4" text-anchor="middle" dominant-baseline="middle" transform="rotate(90 207.05 146)" data-dim="wall_e">3120 ENT · e A→B (drawn line)</text>
-<line x1="191.25" y1="238" x2="80.75" y2="238" stroke="#000" stroke-width="0.18"/>
-<line x1="190.25" y1="237" x2="192.25" y2="239" stroke="#000" stroke-width="0.3"/>
-<line x1="79.75" y1="237" x2="81.75" y2="239" stroke="#000" stroke-width="0.3"/>
-<text x="136" y="239.8" font-size="2.4" text-anchor="middle" dominant-baseline="middle" transform="rotate(360 136 239.8)" data-dim="wall_s">2210 ENT · s A→B (drawn line)</text>
-<line x1="66.75" y1="224" x2="66.75" y2="68" stroke="#000" stroke-width="0.18"/>
-<line x1="65.75" y1="223" x2="67.75" y2="225" stroke="#000" stroke-width="0.3"/>
-<line x1="65.75" y1="67" x2="67.75" y2="69" stroke="#000" stroke-width="0.3"/>
-<text x="64.95" y="146" font-size="2.4" text-anchor="middle" dominant-baseline="middle" transform="rotate(-90 64.95 146)" data-dim="wall_w">3120 ENT · w A→B (drawn line)</text>
-<polygon points="188.25,70.5 138.25,70.5 137.67,73.94 137.38,77.42 137.38,80.91 137.67,84.39 138.25,87.84 139.1,91.22 140.23,94.52 141.64,97.72 143.3,100.79 145.21,103.71 147.35,106.47 149.72,109.04 152.28,111.4 155.04,113.54 157.96,115.45 161.03,117.11 164.23,118.52 167.53,119.65 170.91,120.5 174.36,121.08 177.84,121.37 181.33,121.37 184.81,121.08 188.25,120.5" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:bath"/>
-<text x="162.8" y="95.95" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F1</text>
-<polygon points="190,90.5 190,100.5 181.9,100.5 181.9,90.5" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:bath_mixer"/>
-<text x="185.95" y="91.5" font-size="1.7" text-anchor="middle">BOTTOM 665.5 P</text>
-<text x="185.95" y="95.5" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F2</text>
-<text x="185.95" y="98.9" font-size="1.8" text-anchor="middle" fill="#444">550 P from A · 0 P off finished</text>
-<polygon points="168.12,87.14 171.62,87.14 171.62,90.64 168.12,90.64" fill="#fff" stroke="#444" stroke-width="0.3" stroke-dasharray="1.2 0.6" data-element="item:bath_waste"/>
-<text x="169.87" y="88.89" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F3</text>
-<polygon points="190.5,154.3 190.5,156.7 183.25,156.7 183.25,154.3" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:basin_mixer"/>
-<text x="186.88" y="155.5" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F4</text>
-<polygon points="82,106.75 82,94.25 109.6,94.25 109.6,106.75" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:shower_system"/>
-<text x="95.8" y="96.5" font-size="1.7" text-anchor="middle">BOTTOM 1129.7 P</text>
-<text x="95.8" y="100.5" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F5</text>
-<text x="95.8" y="103.9" font-size="1.8" text-anchor="middle" fill="#444">650 P from B · 0 P off finished</text>
-<polygon points="82,114.63 82,111.38 85.48,111.38 85.48,114.63" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:shower_mixer"/>
-<text x="83.74" y="109" font-size="1.7" text-anchor="middle">BOTTOM 915.5 E</text>
-<text x="83.74" y="113" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F6</text>
-<text x="83.74" y="116.4" font-size="1.8" text-anchor="middle" fill="#444">900 E from B · 0 E off finished</text>
-<polygon points="82,165.3 82,158.2 87,158.2 87,165.3" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:towel_rail"/>
-<text x="84.5" y="157.75" font-size="1.7" text-anchor="middle">BOTTOM 750 E</text>
-<text x="84.5" y="161.75" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F7</text>
-<text x="84.5" y="165.15" font-size="1.8" text-anchor="middle" fill="#444">1875 E from B · 0 E off finished</text>
-<polygon points="82,152.8 82,145.7 87,145.7 87,152.8" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:towel_rail_2"/>
-<text x="84.5" y="145.25" font-size="1.7" text-anchor="middle">BOTTOM 750 E</text>
-<text x="84.5" y="149.25" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F8</text>
-<text x="84.5" y="152.65" font-size="1.8" text-anchor="middle" fill="#444">1625 E from B · 0 E off finished</text>
-<polygon points="190,132.75 190,178.25 166.75,178.25 166.75,132.75" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:vanity"/>
-<text x="178.38" y="155.5" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F9</text>
-<text x="178.38" y="158.9" font-size="1.8" text-anchor="middle" fill="#444">1750 P from A · 0 P off finished</text>
-<polygon points="190,136.75 190,174.25 182,174.25 182,136.75" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:shaving_cabinet"/>
-<text x="186" y="151.5" font-size="1.7" text-anchor="middle">BOTTOM 1200 P</text>
-<text x="186" y="155.5" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F10</text>
-<text x="186" y="158.9" font-size="1.8" text-anchor="middle" fill="#444">1750 P from A · 0 P off finished</text>
-<polygon points="190,190.98 190,210.03 155,210.03 155,190.98" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:toilet"/>
-<text x="172.5" y="200.5" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F11</text>
-<text x="172.5" y="203.9" font-size="1.8" text-anchor="middle" fill="#444">2650 P from A · 0 P off finished</text>
-<polygon points="83.25,130.25 128.25,130.25 128.25,130.75 83.25,130.75" fill="#fff" stroke="#444" stroke-width="0.3" data-element="item:screen"/>
-<text x="105.75" y="130.5" font-size="2.6" text-anchor="middle" dominant-baseline="middle" font-weight="bold">F12</text>
-<circle cx="190" cy="98.5" r="1.1" fill="#2f78b7" data-element="item:bath_mixer:sp:body"/>
-<text x="191.5" y="97.3" font-size="1.8" fill="#2f78b7">F2.1</text>
-<circle cx="82" cy="100.5" r="1.1" fill="#2f78b7" data-element="item:shower_system:sp:inlet"/>
-<text x="83.5" y="99.3" font-size="1.8" fill="#2f78b7">F5.1</text>
-<circle cx="82" cy="113" r="1.1" fill="#2f78b7" data-element="item:shower_mixer:sp:body"/>
-<text x="83.5" y="111.8" font-size="1.8" fill="#2f78b7">F6.1</text>
-<circle cx="183" cy="200.5" r="1.1" fill="#7a5230" data-element="item:toilet:sp:waste"/>
-<text x="184.5" y="199.3" font-size="1.8" fill="#7a5230">F11.1</text>
-<circle cx="190" cy="191.5" r="1.1" fill="#2f78b7" data-element="item:toilet:sp:water"/>
-<text x="191.5" y="190.3" font-size="1.8" fill="#2f78b7">F11.2</text>
-<circle cx="190" cy="184" r="1.1" fill="#c0392b" data-element="item:toilet:sp:power"/>
-<text x="191.5" y="182.8" font-size="1.8" fill="#c0392b">F11.3</text>
-<rect x="18" y="274" width="25" height="1.5" fill="#000" stroke="#000" stroke-width="0.2"/>
-<rect x="43" y="274" width="25" height="1.5" fill="#fff" stroke="#000" stroke-width="0.2"/>
-<text x="18" y="273" font-size="2" >0</text>
-<text x="68" y="273" font-size="2" >1 m</text>
-<text x="18" y="278.5" font-size="2" >Scale 1:20 at A3. Orientation not recorded. Dimensions in mm.</text>
-<text x="266" y="14" font-size="2.8" font-weight="bold">Stage: 9. Fit-out: fixtures and their service points</text>
-<text x="266" y="18" font-size="2.1" >Shows 33 element(s) of the one project model; everything else is hidden, not removed.</text>
-<text x="266" y="21.1" font-size="2.1" >Status: SC site-confirmed · M measured · PUB published · P proposed · E estimated · DER derived · ENT entered · DEF default · ?</text>
-<text x="269" y="24.2" font-size="2.1" >unknown</text>
-<text x="266" y="27.3" font-size="1.9" fill="#666">Not modelled, never drawn: pipe and cable runs between service points.</text>
-<text x="266" y="32.2" font-size="2.8" font-weight="bold">Fixtures — exact selection</text>
-<text x="266" y="36.2" font-size="2.1" data-element="item:bath">F1: Enflair Angie Corner 1000mm Bath, GW · Product code SB184-1000GW · Finish unknown · Size / configuration unknown · Handedness</text>
-<text x="269" y="39.3" font-size="2.1" data-element="item:bath">unknown · selection purchased</text>
-<text x="266" y="42.4" font-size="2.1" data-element="item:bath_mixer">F2: Enflair Profile III 150mm basin/bath wall mixer set with rectangular plate · Product code K1132-##-150+KDPP32 · Finish unknown</text>
-<text x="269" y="45.5" font-size="2.1" data-element="item:bath_mixer">· Size / configuration unknown · Handedness unknown · selection purchased</text>
-<text x="266" y="48.6" font-size="2.1" data-element="item:bath_waste">F3: Ahrok Dome Pop Short Bath Waste 40mm, with pull out basket · Product code SDP-40BN · Finish unknown · Size / configuration</text>
-<text x="269" y="51.7" font-size="2.1" data-element="item:bath_waste">unknown · Handedness unknown · selection purchased</text>
-<text x="266" y="54.8" font-size="2.1" data-element="item:basin_mixer">F4: Enflair Profile III petite basin mixer · Product code K1110-31 · Finish unknown · Size / configuration unknown · Handedness</text>
-<text x="269" y="57.9" font-size="2.1" data-element="item:basin_mixer">unknown · selection purchased</text>
-<text x="266" y="61" font-size="2.1" data-element="item:shower_system">F5: Profile round twin shower system with adjustable rail · Product code Y1173-31-11-250 · Finish unknown · Size / configuration</text>
-<text x="269" y="64.1" font-size="2.1" data-element="item:shower_system">unknown · Handedness unknown · selection purchased</text>
-<text x="266" y="67.2" font-size="2.1" data-element="item:shower_mixer">F6: Enflair Profile III shower/bath wall mixer · Product code K1130-31 · Finish unknown · Size / configuration unknown ·</text>
-<text x="269" y="70.3" font-size="2.1" data-element="item:shower_mixer">Handedness unknown · selection purchased</text>
-<text x="266" y="73.4" font-size="2" fill="#666">… 6 more: see the specification sheet</text>
-<text x="266" y="78.4" font-size="2.8" font-weight="bold">Wall faces and layers (mm from drawn line)</text>
-<text x="266" y="82.4" font-size="2.1" data-element="wall:wall_n:right:wall_n_tile">Wall n right: 300 × 600 sandy beige matte (Tile Wizards porcelain, colour 'Beige'; code not legible in the photo): thickness 10 E</text>
-<text x="269" y="85.5" font-size="2.1" data-element="wall:wall_n:right:wall_n_tile">· outer face position 25 E</text>
-<text x="266" y="88.6" font-size="2.1" data-element="wall:wall_e:right:wall_e_tile">Wall e right: 600 × 600 white gloss, a few light grey streaks (Tile Wizards 'Ice' TWJ-14, porcelain): thickness 10 E · outer face</text>
-<text x="269" y="91.7" font-size="2.1" data-element="wall:wall_e:right:wall_e_tile">position 25 E</text>
-<text x="266" y="94.8" font-size="2.1" data-element="wall:wall_s:right:wall_s_tile">Wall s right: 600 × 600 white gloss, a few light grey streaks (Tile Wizards 'Ice' TWJ-14, porcelain): thickness 10 E · outer face</text>
-<text x="269" y="97.9" font-size="2.1" data-element="wall:wall_s:right:wall_s_tile">position 25 E</text>
-<text x="266" y="101" font-size="2.1" data-element="wall:wall_w:right:wall_w_tile">Wall w right: 600 × 600 white gloss, a few light grey streaks (Tile Wizards 'Ice' TWJ-14, porcelain): thickness 10 E · outer face</text>
-<text x="269" y="104.1" font-size="2.1" data-element="wall:wall_w:right:wall_w_tile">position 25 E</text>
-<text x="266" y="109.2" font-size="2.8" font-weight="bold">Floor (mm above datum)</text>
-<text x="266" y="113.2" font-size="2.1" data-element="room:bathroom:substrate">Bathroom floor: substrate: substrate concrete slab, framed in place (house on piers) ENT · substrate top level -120 E · finished</text>
-<text x="269" y="116.3" font-size="2.1" data-element="room:bathroom:substrate">level target 0 P · Tiler's screed (heating cable inside) + Tiler's adhesive together, to reach the target 108.5 E</text>
-<text x="266" y="119.4" font-size="2.1" data-element="room:bathroom:floor:floor_tile">Bathroom floor: 300 × 600 sandy beige matte (Tile Wizards porcelain, colour 'Beige'; code not legible in the photo): thickness 10</text>
-<text x="269" y="122.5" font-size="2.1" data-element="room:bathroom:floor:floor_tile">E · top level 0 P</text>
-<text x="266" y="127.6" font-size="2.8" font-weight="bold">Drainage</text>
-<text x="266" y="131.6" font-size="2.1" data-element="room:bathroom:waste:linear_drain">Bathroom: Lauxes Next Gen 35 channel 1000 × 100 × 35, brushed nickel, 50 mm outlet WO50-BN: finished level at waste ? · drain</text>
-<text x="269" y="134.7" font-size="2.1" data-element="room:bathroom:waste:linear_drain">product Lauxes Next Gen 35 Custom 1000, brushed nickel NAM · grate length 1000 M · grate width 100 M · outlet diameter 50 M · body</text>
-<text x="269" y="137.8" font-size="2.1" data-element="room:bathroom:waste:linear_drain">depth below grate 35 M · outlet position ?</text>
-<text x="266" y="140.9" font-size="2.1" data-element="room:bathroom:waste:square_waste">Bathroom: Kano 316 tile-insert waste 120 × 120, brushed nickel, 50 mm outlet: finished level at waste ? · drain product Kano 316</text>
-<text x="269" y="144" font-size="2.1" data-element="room:bathroom:waste:square_waste">Tile Insert Waste 120×120, brushed nickel NAM · grate type tile-insert NAM · grate length 120 M · grate width 120 M · outlet</text>
-<text x="269" y="147.1" font-size="2.1" data-element="room:bathroom:waste:square_waste">diameter 50 M · body depth below grate ? · outlet position ?</text>
-<text x="266" y="152.2" font-size="2.8" font-weight="bold">Rough-in (as entered, from the named face)</text>
-<text x="266" y="156.2" font-size="2.1" data-element="item:bath_mixer:sp:body">Bath mixer and spout: Mixer body behind the hub (hot and cold inlets: spacing, size and depth are not on the set drawing): out</text>
-<text x="269" y="159.3" font-size="2.1" data-element="item:bath_mixer:sp:body">from finished face 0 P · across from fixture centreline 60 P · up from finished floor 750 P · along from end A 610 P</text>
-<text x="266" y="162.4" font-size="2.1" data-element="item:shower_system:sp:inlet">Shower system: G1/2 inlet at the upper wall rose (on the rail centreline): out from finished face 0 P · across from fixture</text>
-<text x="269" y="165.5" font-size="2.1" data-element="item:shower_system:sp:inlet">centreline 0 P · up from finished floor 1700 P · along from end A 2470 P</text>
-<text x="266" y="168.6" font-size="2.1" data-element="item:shower_mixer:sp:body">Shower mixer: Mixer body behind the plate (inlet layout and rough-in depth are not on the drawing; about 33.5 mm behind the plate,</text>
-<text x="269" y="171.7" font-size="2.1" data-element="item:shower_mixer:sp:body">derived): out from finished face 0 P · across from fixture centreline 0 P · up from finished floor 1000 P · along from end A 2220</text>
-<text x="269" y="174.8" font-size="2.1" data-element="item:shower_mixer:sp:body">E</text>
-<text x="266" y="177.9" font-size="2.1" data-element="item:toilet:sp:waste">Toilet: Pan waste, S-trap (floor): out from finished face 140–260 PUB · across from fixture centreline 0 PUB · up from finished</text>
-<text x="269" y="181" font-size="2.1" data-element="item:toilet:sp:waste">floor ? · along from end A 2650 P</text>
-<text x="266" y="184.1" font-size="2.1" data-element="item:toilet:sp:water">Toilet: Cold water point (stop tap): out from finished face 0 PUB · across from fixture centreline -180 PUB · up from finished</text>
-<text x="269" y="187.2" font-size="2.1" data-element="item:toilet:sp:water">floor 180 PUB · along from end A 2470 P</text>
-<text x="266" y="190.3" font-size="2.1" data-element="item:toilet:sp:power">Toilet: SpaLet seat power point: out from finished face 0 PUB · across from fixture centreline -330 PUB · up from finished floor</text>
-<text x="269" y="193.4" font-size="2.1" data-element="item:toilet:sp:power">300 PUB · along from end A 2320 P</text>
-<text x="266" y="198.5" font-size="2.8" font-weight="bold">Unresolved in this view (76)</text>
-<text x="266" y="202.5" font-size="2.1" fill="#7a3b00">• Bathroom: Lauxes Next Gen 35 channel 1000 × 100 × 35, brushed nickel, 50 mm outlet WO50-BN: finished level at waste (mm)</text>
-<text x="269" y="205.6" font-size="2.1" fill="#7a3b00">unknown; printed as &quot;?&quot; (missing finished level at waste (mm)).</text>
-<text x="266" y="208.7" font-size="2.1" fill="#7a3b00">• Bathroom: Lauxes Next Gen 35 channel 1000 × 100 × 35, brushed nickel, 50 mm outlet WO50-BN: outlet position unknown; printed as</text>
-<text x="269" y="211.8" font-size="2.1" fill="#7a3b00">&quot;?&quot; (missing outlet position along the channel (entered on the waste), outlet sideways offset (brief)).</text>
-<text x="266" y="214.9" font-size="2.1" fill="#7a3b00">• Bathroom: Kano 316 tile-insert waste 120 × 120, brushed nickel, 50 mm outlet: finished level at waste (mm) unknown; printed as</text>
-<text x="269" y="218" font-size="2.1" fill="#7a3b00">&quot;?&quot; (missing finished level at waste (mm)).</text>
-<text x="266" y="221.1" font-size="2.1" fill="#7a3b00">• Bathroom: Kano 316 tile-insert waste 120 × 120, brushed nickel, 50 mm outlet: body depth below grate (mm) unknown; printed as</text>
-<text x="269" y="224.2" font-size="2.1" fill="#7a3b00">&quot;?&quot; (missing installation depth not in the Kano 316 Tile Insert Waste 120×120, brushed nickel brief).</text>
-<text x="266" y="227.3" font-size="2.1" fill="#7a3b00">• Bathroom: Kano 316 tile-insert waste 120 × 120, brushed nickel, 50 mm outlet: outlet position unknown; printed as &quot;?&quot; (missing</text>
-<text x="266" y="230.4" font-size="2" fill="#666">… more: see the specification sheet / get_diagram_view</text>
-<rect x="264" y="236" width="146" height="53" fill="none" stroke="#000" stroke-width="0.35"/>
-<text x="266" y="241" font-size="2.6" font-weight="bold">Project: Bathroom Concept</text>
-<text x="266" y="246.2" font-size="2.4" >Site / room: Bathroom (no site address recorded)</text>
-<text x="266" y="251.4" font-size="2.4" >Stage diagram: 9. Fit-out: fixtures and their service points</text>
-<text x="266" y="256.6" font-size="2.4" >Scale 1:20 @ A3 · Exported 2026-10-08 · not a revision of A-01</text>
-<text x="266" y="261.8" font-size="2.2" >Prepared by: ? · Plan: Bathroom Concept</text>
-<text x="266" y="267" font-size="2.1" ></text>
-<rect x="264" y="268.8" width="146" height="7" fill="#b00020"/>
-<text x="337" y="273.4" font-size="2.1" text-anchor="middle" fill="#fff" font-weight="bold">PROPOSED · FOR TRADE REVIEW · NOT AS-BUILT · NOT A COMPLIANCE CERTIFICATE</text>
+<rect x="5" y="5" width="410" height="287" fill="none" stroke="#193349" stroke-width="0.45"/>
+<rect x="10" y="10" width="250" height="277" fill="none" stroke="#99acb6" stroke-width="0.2"/>
+<g data-role="drawing-title">
+<rect x="10" y="10" width="250" height="11" fill="#eaf1f3"/>
+<rect x="10" y="10" width="31" height="11" fill="#193349"/>
+<text x="25.5" y="16.8" font-size="3.3" fill="#fff" text-anchor="middle" font-weight="bold">PLAN</text>
+<text x="45" y="17.1" font-size="4.3" font-weight="bold" fill="#193349">9. Fit-out: fixtures and their service points</text>
+<text x="256" y="16.8" font-size="3.6" text-anchor="end" font-weight="bold" fill="#116864">1:20</text>
+</g>
+<line x1="10" x2="260" y1="269" y2="269" stroke="#99acb6" stroke-width="0.2"/>
+<rect x="17" y="278" width="25" height="2" fill="#193349" stroke="#193349" stroke-width="0.25"/>
+<rect x="42" y="278" width="25" height="2" fill="#fff" stroke="#193349" stroke-width="0.25"/>
+<text x="17" y="276.5" font-size="2.5" text-anchor="middle">0</text>
+<text x="67" y="276.5" font-size="2.5" text-anchor="middle">1 m</text>
+<text x="76" y="279.2" font-size="2.75" fill="#193349">Scale 1:20 at A3. Orientation not recorded. Dimensions in mm.</text>
+<polygon points="88.25,55.5 88.25,105.5 83.25,105.5 83.25,55.5" fill="#7a5230" fill-opacity="0.35" stroke="#7a5230" stroke-width="0.3" data-grate="1" data-element="room:bathroom:waste:linear_drain"/>
+<polygon points="133,153 139,153 139,159 133,159" fill="#7a5230" fill-opacity="0.35" stroke="#7a5230" stroke-width="0.3" data-grate="1" data-element="room:bathroom:waste:square_waste"/>
+<polygon points="196,48.25 76,48.25 76,43.25 196,43.25" fill="#b6c5cd" stroke="#193349" stroke-width="0.45" data-element="wall:wall_n"/>
+<polygon points="191,208.75 191,43.25 196,43.25 196,208.75" fill="#b6c5cd" stroke="#193349" stroke-width="0.45" data-element="wall:wall_e"/>
+<polygon points="76,203.75 196,203.75 196,208.75 76,208.75" fill="#b6c5cd" stroke="#193349" stroke-width="0.45" data-element="wall:wall_s"/>
+<polygon points="81,43.25 81,208.75 76,208.75 76,43.25" fill="#b6c5cd" stroke="#193349" stroke-width="0.45" data-element="wall:wall_w"/>
+<polygon points="80.75,48.75 191.25,48.75 191.25,49.25 80.75,49.25" fill="#ffffff" stroke="#555" stroke-width="0.15" data-element="wall:wall_n:right:wall_n_tile"/>
+<polygon points="190.5,48 190.5,204 190,204 190,48" fill="#ffffff" stroke="#555" stroke-width="0.15" data-element="wall:wall_e:right:wall_e_tile"/>
+<polygon points="191.25,203.25 80.75,203.25 80.75,202.75 191.25,202.75" fill="#ffffff" stroke="#555" stroke-width="0.15" data-element="wall:wall_s:right:wall_s_tile"/>
+<polygon points="81.5,204 81.5,48 82,48 82,204" fill="#ffffff" stroke="#555" stroke-width="0.15" data-element="wall:wall_w:right:wall_w_tile"/>
+<polygon points="90.75,43.25 181.25,43.25 181.25,48.25 90.75,48.25" fill="#fff" stroke="#193349" stroke-width="0.3" data-element="opening:window_n"/>
+<text x="133" y="41.15" font-size="2.7" text-anchor="end" font-weight="bold" transform="rotate(0 136 40.25)" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round">W 1810 ?</text>
+<text x="134.5" y="41.15" font-size="2.45" transform="rotate(0 136 40.25)" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round">c/l 1105 ENT from A</text>
+<polygon points="129.25,208.75 89.25,208.75 89.25,203.75 129.25,203.75" fill="#fff" stroke="#193349" stroke-width="0.3" data-element="opening:door_s"/>
+<text x="106.25" y="212.65" font-size="2.7" text-anchor="end" font-weight="bold" transform="rotate(360 109.25 211.75)" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round">D 800 ?</text>
+<text x="107.75" y="212.65" font-size="2.45" transform="rotate(360 109.25 211.75)" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round">c/l 1640 ENT from A</text>
+<line x1="80.75" y1="34" x2="191.25" y2="34" stroke="#116864" stroke-width="0.25"/>
+<line x1="80.75" y1="42" x2="80.75" y2="32.4" stroke="#748e95" stroke-width="0.18"/>
+<line x1="79.75" y1="33" x2="81.75" y2="35" stroke="#116864" stroke-width="0.45"/>
+<line x1="191.25" y1="42" x2="191.25" y2="32.4" stroke="#748e95" stroke-width="0.18"/>
+<line x1="190.25" y1="33" x2="192.25" y2="35" stroke="#116864" stroke-width="0.45"/>
+<text x="136" y="31.1" font-size="3.05" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#116864" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" transform="rotate(0 136 31.1)" data-dim="wall_n">2210 ENT · n A→B (drawn line)</text>
+<line x1="205.25" y1="48" x2="205.25" y2="204" stroke="#116864" stroke-width="0.25"/>
+<line x1="197.25" y1="48" x2="206.85" y2="48" stroke="#748e95" stroke-width="0.18"/>
+<line x1="204.25" y1="47" x2="206.25" y2="49" stroke="#116864" stroke-width="0.45"/>
+<line x1="197.25" y1="204" x2="206.85" y2="204" stroke="#748e95" stroke-width="0.18"/>
+<line x1="204.25" y1="203" x2="206.25" y2="205" stroke="#116864" stroke-width="0.45"/>
+<text x="208.15" y="126" font-size="3.05" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#116864" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" transform="rotate(90 208.15 126)" data-dim="wall_e">3120 ENT · e A→B (drawn line)</text>
+<line x1="191.25" y1="218" x2="80.75" y2="218" stroke="#116864" stroke-width="0.25"/>
+<line x1="191.25" y1="210" x2="191.25" y2="219.6" stroke="#748e95" stroke-width="0.18"/>
+<line x1="190.25" y1="217" x2="192.25" y2="219" stroke="#116864" stroke-width="0.45"/>
+<line x1="80.75" y1="210" x2="80.75" y2="219.6" stroke="#748e95" stroke-width="0.18"/>
+<line x1="79.75" y1="217" x2="81.75" y2="219" stroke="#116864" stroke-width="0.45"/>
+<text x="136" y="220.9" font-size="3.05" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#116864" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" transform="rotate(360 136 220.9)" data-dim="wall_s">2210 ENT · s A→B (drawn line)</text>
+<line x1="66.75" y1="204" x2="66.75" y2="48" stroke="#116864" stroke-width="0.25"/>
+<line x1="74.75" y1="204" x2="65.15" y2="204" stroke="#748e95" stroke-width="0.18"/>
+<line x1="65.75" y1="203" x2="67.75" y2="205" stroke="#116864" stroke-width="0.45"/>
+<line x1="74.75" y1="48" x2="65.15" y2="48" stroke="#748e95" stroke-width="0.18"/>
+<line x1="65.75" y1="47" x2="67.75" y2="49" stroke="#116864" stroke-width="0.45"/>
+<text x="63.85" y="126" font-size="3.05" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#116864" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" transform="rotate(-90 63.85 126)" data-dim="wall_w">3120 ENT · w A→B (drawn line)</text>
+<polygon points="188.25,50.5 138.25,50.5 137.67,53.94 137.38,57.42 137.38,60.91 137.67,64.39 138.25,67.84 139.1,71.22 140.23,74.52 141.64,77.72 143.3,80.79 145.21,83.71 147.35,86.47 149.72,89.04 152.28,91.4 155.04,93.54 157.96,95.45 161.03,97.11 164.23,98.52 167.53,99.65 170.91,100.5 174.36,101.08 177.84,101.37 181.33,101.37 184.81,101.08 188.25,100.5" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:bath"/>
+<polygon points="190,70.5 190,80.5 181.9,80.5 181.9,70.5" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:bath_mixer"/>
+<polygon points="82,86.75 82,74.25 109.6,74.25 109.6,86.75" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:shower_system"/>
+<polygon points="82,94.63 82,91.38 85.48,91.38 85.48,94.63" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:shower_mixer"/>
+<polygon points="82,145.3 82,138.2 87,138.2 87,145.3" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:towel_rail"/>
+<polygon points="82,132.8 82,125.7 87,125.7 87,132.8" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:towel_rail_2"/>
+<polygon points="190,112.75 190,158.25 166.75,158.25 166.75,112.75" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:vanity"/>
+<polygon points="190,116.75 190,154.25 182,154.25 182,116.75" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:shaving_cabinet"/>
+<polygon points="190,170.98 190,190.03 155,190.03 155,170.98" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:toilet"/>
+<polygon points="83.25,110.25 128.25,110.25 128.25,110.75 83.25,110.75" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:screen"/>
+<polygon points="168.12,67.14 171.62,67.14 171.62,70.64 168.12,70.64" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" stroke-dasharray="1.2 0.6" data-element="item:bath_waste"/>
+<polygon points="190.5,134.3 190.5,136.7 183.25,136.7 183.25,134.3" fill="#eef5f7" fill-opacity="0.83" stroke="#193349" stroke-width="0.4" data-element="item:basin_mixer"/>
+<circle cx="190" cy="78.5" r="1.35" fill="#1164ab" stroke="#fff" stroke-width="0.3" data-element="item:bath_mixer:sp:body"/>
+<circle cx="82" cy="80.5" r="1.35" fill="#1164ab" stroke="#fff" stroke-width="0.3" data-element="item:shower_system:sp:inlet"/>
+<circle cx="82" cy="93" r="1.35" fill="#1164ab" stroke="#fff" stroke-width="0.3" data-element="item:shower_mixer:sp:body"/>
+<circle cx="183" cy="180.5" r="1.35" fill="#844717" stroke="#fff" stroke-width="0.3" data-element="item:toilet:sp:waste"/>
+<circle cx="190" cy="171.5" r="1.35" fill="#1164ab" stroke="#fff" stroke-width="0.3" data-element="item:toilet:sp:water"/>
+<circle cx="190" cy="164" r="1.35" fill="#b32636" stroke="#fff" stroke-width="0.3" data-element="item:toilet:sp:power"/>
+<line x1="40" x2="85" y1="228" y2="228" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="40" y="231.7" font-size="2.9" font-weight="bold" fill="#116864">F1</text>
+<text x="47.5" y="231.7" font-size="2.75" font-weight="bold" fill="#193349">Corner bath</text>
+<line x1="88" x2="133" y1="228" y2="228" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="88" y="231.7" font-size="2.9" font-weight="bold" fill="#116864">F2</text>
+<text x="95.5" y="231.7" font-size="2.75" font-weight="bold" fill="#193349">Bath mixer and spout</text>
+<text x="88" y="235" font-size="2.35" fill="#193349">550 P from A · 0 P off finished</text>
+<text x="88" y="238.1" font-size="2.35" fill="#193349">BOTTOM 665.5 P</text>
+<line x1="136" x2="181" y1="228" y2="228" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="136" y="231.7" font-size="2.9" font-weight="bold" fill="#116864">F3</text>
+<text x="143.5" y="231.7" font-size="2.75" font-weight="bold" fill="#193349">Bath waste</text>
+<line x1="184" x2="229" y1="228" y2="228" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="184" y="231.7" font-size="2.9" font-weight="bold" fill="#116864">F4</text>
+<text x="191.5" y="231.7" font-size="2.75" font-weight="bold" fill="#193349">Basin mixer</text>
+<line x1="40" x2="85" y1="240" y2="240" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="40" y="243.7" font-size="2.9" font-weight="bold" fill="#116864">F5</text>
+<text x="47.5" y="243.7" font-size="2.75" font-weight="bold" fill="#193349">Shower system</text>
+<text x="40" y="247" font-size="2.35" fill="#193349">650 P from B · 0 P off finished</text>
+<text x="40" y="250.1" font-size="2.35" fill="#193349">BOTTOM 1129.7 P</text>
+<line x1="88" x2="133" y1="240" y2="240" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="88" y="243.7" font-size="2.9" font-weight="bold" fill="#116864">F6</text>
+<text x="95.5" y="243.7" font-size="2.75" font-weight="bold" fill="#193349">Shower mixer</text>
+<text x="88" y="247" font-size="2.35" fill="#193349">900 E from B · 0 E off finished</text>
+<text x="88" y="250.1" font-size="2.35" fill="#193349">BOTTOM 915.5 E</text>
+<line x1="136" x2="181" y1="240" y2="240" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="136" y="243.7" font-size="2.9" font-weight="bold" fill="#116864">F7</text>
+<text x="143.5" y="243.7" font-size="2.75" font-weight="bold" fill="#193349">Towel rail</text>
+<text x="136" y="247" font-size="2.35" fill="#193349">1875 E from B · 0 E off finished</text>
+<text x="136" y="250.1" font-size="2.35" fill="#193349">BOTTOM 750 E</text>
+<line x1="184" x2="229" y1="240" y2="240" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="184" y="243.7" font-size="2.9" font-weight="bold" fill="#116864">F8</text>
+<text x="191.5" y="243.7" font-size="2.75" font-weight="bold" fill="#193349">Towel rail</text>
+<text x="184" y="247" font-size="2.35" fill="#193349">1625 E from B · 0 E off finished</text>
+<text x="184" y="250.1" font-size="2.35" fill="#193349">BOTTOM 750 E</text>
+<line x1="40" x2="85" y1="252" y2="252" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="40" y="255.7" font-size="2.9" font-weight="bold" fill="#116864">F9</text>
+<text x="47.5" y="255.7" font-size="2.75" font-weight="bold" fill="#193349">Vanity</text>
+<text x="40" y="259" font-size="2.35" fill="#193349">1750 P from A · 0 P off finished</text>
+<line x1="88" x2="133" y1="252" y2="252" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="88" y="255.7" font-size="2.9" font-weight="bold" fill="#116864">F10</text>
+<text x="95.5" y="255.7" font-size="2.75" font-weight="bold" fill="#193349">Shaving cabinet</text>
+<text x="88" y="259" font-size="2.35" fill="#193349">1750 P from A · 0 P off finished</text>
+<text x="88" y="262.1" font-size="2.35" fill="#193349">BOTTOM 1200 P</text>
+<line x1="136" x2="181" y1="252" y2="252" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="136" y="255.7" font-size="2.9" font-weight="bold" fill="#116864">F11</text>
+<text x="143.5" y="255.7" font-size="2.75" font-weight="bold" fill="#193349">Toilet</text>
+<text x="136" y="259" font-size="2.35" fill="#193349">2650 P from A · 0 P off finished</text>
+<line x1="184" x2="229" y1="252" y2="252" stroke="#b3c4ce" stroke-width="0.22"/>
+<text x="184" y="255.7" font-size="2.9" font-weight="bold" fill="#116864">F12</text>
+<text x="191.5" y="255.7" font-size="2.75" font-weight="bold" fill="#193349">Fixed glass screen</text>
+<line x1="185.95" y1="75.5" x2="185.95" y2="73.5" stroke="#193349" stroke-width="0.23"/>
+<line x1="169.87" y1="68.89" x2="165.87" y2="68.89" stroke="#193349" stroke-width="0.23"/>
+<line x1="186.88" y1="135.5" x2="186.88" y2="139.5" stroke="#193349" stroke-width="0.23"/>
+<line x1="83.74" y1="93" x2="87.74" y2="93" stroke="#193349" stroke-width="0.23"/>
+<line x1="84.5" y1="141.75" x2="88.5" y2="141.75" stroke="#193349" stroke-width="0.23"/>
+<line x1="84.5" y1="129.25" x2="88.5" y2="129.25" stroke="#193349" stroke-width="0.23"/>
+<line x1="105.75" y1="110.5" x2="105.75" y2="106.5" stroke="#193349" stroke-width="0.23"/>
+<line x1="190" y1="78.5" x2="188" y2="78.5" stroke="#1164ab" stroke-width="0.23"/>
+<line x1="82" y1="80.5" x2="84" y2="80.5" stroke="#1164ab" stroke-width="0.23"/>
+<line x1="82" y1="93" x2="87.3" y2="89" stroke="#1164ab" stroke-width="0.23"/>
+<line x1="183" y1="180.5" x2="183" y2="178.5" stroke="#844717" stroke-width="0.23"/>
+<line x1="190" y1="171.5" x2="188" y2="171.5" stroke="#1164ab" stroke-width="0.23"/>
+<line x1="190" y1="164" x2="188" y2="164" stroke="#b32636" stroke-width="0.23"/>
+<line x1="85.75" y1="68" x2="89.75" y2="68" stroke="#844717" stroke-width="0.23"/>
+<line x1="136" y1="156" x2="132" y2="156" stroke="#844717" stroke-width="0.23"/>
+<text x="162.8" y="77.02" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F1</text>
+<text x="185.95" y="72.25" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F2</text>
+<text x="95.8" y="81.57" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F5</text>
+<text x="178.38" y="136.57" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F9</text>
+<text x="186" y="128.57" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F10</text>
+<text x="172.5" y="181.57" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F11</text>
+<text x="162.69" y="69.96" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F3</text>
+<text x="186.88" y="142.9" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F4</text>
+<text x="90.92" y="94.07" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F6</text>
+<text x="91.68" y="142.82" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F7</text>
+<text x="91.68" y="130.32" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F8</text>
+<text x="105.75" y="105.25" font-size="3.15" text-anchor="middle" fill="#193349" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="fixture-tag">F12</text>
+<text x="184.01" y="79.37" font-size="2.55" text-anchor="middle" fill="#1164ab" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="service-tag">F2.1</text>
+<text x="87.99" y="81.37" font-size="2.55" text-anchor="middle" fill="#1164ab" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="service-tag">F5.1</text>
+<text x="89.99" y="87.84" font-size="2.55" text-anchor="middle" fill="#1164ab" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="service-tag">F6.1</text>
+<text x="183" y="177.34" font-size="2.55" text-anchor="middle" fill="#844717" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="service-tag">F11.1</text>
+<text x="183.23" y="172.37" font-size="2.55" text-anchor="middle" fill="#1164ab" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="service-tag">F11.2</text>
+<text x="183.23" y="164.87" font-size="2.55" text-anchor="middle" fill="#b32636" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="service-tag">F11.3</text>
+<text x="97.28" y="68.85" font-size="2.5" text-anchor="middle" fill="#844717" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="drain-tag">FW1 FL ?</text>
+<text x="124.47" y="155.15" font-size="2.5" text-anchor="middle" fill="#844717" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-role="drain-tag">FW2 FL ?</text>
+<text x="124.47" y="158.55" font-size="2.3" text-anchor="middle" fill="#844717" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round"  data-role="drain-tag">tile insert</text>
+<text x="136" y="127.21" font-size="3.55" text-anchor="middle" fill="#506679" paint-order="stroke" stroke="#fff" stroke-width="0.9" stroke-linejoin="round" font-weight="bold" data-element="room:bathroom">BATHROOM</text>
+<rect x="264" y="10" width="146" height="6" fill="#eaf1f3"/>
+<rect x="264" y="10" width="1" height="6" fill="#116864"/>
+<text x="267" y="14.1" font-size="3.05" font-weight="bold" fill="#193349">Stage: 9. Fit-out: fixtures and their service points</text>
+<text x="266" y="19.35" font-size="2.35" >Shows 33 element(s) of the one project model; everything else is hidden, not removed.</text>
+<text x="266" y="22.55" font-size="2.35" >Status: SC site-confirmed · M measured · PUB published · P proposed · E estimated · DER derived · MOD modelled · NAM</text>
+<text x="269" y="25.75" font-size="2.35" >named · ENT entered · DEF default · ? unknown</text>
+<text x="266" y="28.5" font-size="1.9" fill="#666">Not modelled, never drawn: pipe and cable runs between service points.</text>
+<rect x="264" y="31.35" width="146" height="6" fill="#eaf1f3"/>
+<rect x="264" y="31.35" width="1" height="6" fill="#116864"/>
+<text x="267" y="35.45" font-size="3.05" font-weight="bold" fill="#193349">Fixtures — exact selection</text>
+<text x="266" y="40.45" font-size="2.1" data-element="item:bath">F1: Enflair Angie Corner 1000mm Bath, GW · Product code SB184-1000GW · Finish unknown · Size / configuration unknown ·</text>
+<text x="269" y="43.4" font-size="2.1" data-element="item:bath">Handedness unknown · selection purchased</text>
+<text x="266" y="46.35" font-size="2.1" data-element="item:bath_mixer">F2: Enflair Profile III 150mm basin/bath wall mixer set with rectangular plate · Product code K1132-##-150+KDPP32 · Finish unknown ·</text>
+<text x="269" y="49.3" font-size="2.1" data-element="item:bath_mixer">Size / configuration unknown · Handedness unknown · selection purchased</text>
+<text x="266" y="52.25" font-size="2.1" data-element="item:bath_waste">F3: Ahrok Dome Pop Short Bath Waste 40mm, with pull out basket · Product code SDP-40BN · Finish unknown · Size / configuration</text>
+<text x="269" y="55.2" font-size="2.1" data-element="item:bath_waste">unknown · Handedness unknown · selection purchased</text>
+<text x="266" y="58.15" font-size="2.1" data-element="item:basin_mixer">F4: Enflair Profile III petite basin mixer · Product code K1110-31 · Finish unknown · Size / configuration unknown · Handedness</text>
+<text x="269" y="61.1" font-size="2.1" data-element="item:basin_mixer">unknown · selection purchased</text>
+<text x="266" y="64.05" font-size="2.1" data-element="item:shower_system">F5: Profile round twin shower system with adjustable rail · Product code Y1173-31-11-250 · Finish unknown · Size / configuration</text>
+<text x="269" y="67" font-size="2.1" data-element="item:shower_system">unknown · Handedness unknown · selection purchased</text>
+<text x="266" y="69.95" font-size="2.1" data-element="item:shower_mixer">F6: Enflair Profile III shower/bath wall mixer · Product code K1130-31 · Finish unknown · Size / configuration unknown · Handedness</text>
+<text x="269" y="72.9" font-size="2.1" data-element="item:shower_mixer">unknown · selection purchased</text>
+<text x="266" y="75.75" font-size="2" fill="#666">… 6 more: see the specification sheet</text>
+<rect x="264" y="78.6" width="146" height="6" fill="#eaf1f3"/>
+<rect x="264" y="78.6" width="1" height="6" fill="#116864"/>
+<text x="267" y="82.7" font-size="3.05" font-weight="bold" fill="#193349">Wall faces and layers (mm from drawn line)</text>
+<text x="266" y="87.7" font-size="2.1" data-element="wall:wall_n:right:wall_n_tile">Wall n right: 300 × 600 sandy beige matte (Tile Wizards porcelain, colour 'Beige'; code not legible in the photo): thickness 10 E · outer</text>
+<text x="269" y="90.65" font-size="2.1" data-element="wall:wall_n:right:wall_n_tile">face position 25 E</text>
+<text x="266" y="93.6" font-size="2.1" data-element="wall:wall_e:right:wall_e_tile">Wall e right: 600 × 600 white gloss, a few light grey streaks (Tile Wizards 'Ice' TWJ-14, porcelain): thickness 10 E · outer face position</text>
+<text x="269" y="96.55" font-size="2.1" data-element="wall:wall_e:right:wall_e_tile">25 E</text>
+<text x="266" y="99.5" font-size="2.1" data-element="wall:wall_s:right:wall_s_tile">Wall s right: 600 × 600 white gloss, a few light grey streaks (Tile Wizards 'Ice' TWJ-14, porcelain): thickness 10 E · outer face position</text>
+<text x="269" y="102.45" font-size="2.1" data-element="wall:wall_s:right:wall_s_tile">25 E</text>
+<text x="266" y="105.4" font-size="2.1" data-element="wall:wall_w:right:wall_w_tile">Wall w right: 600 × 600 white gloss, a few light grey streaks (Tile Wizards 'Ice' TWJ-14, porcelain): thickness 10 E · outer face position</text>
+<text x="269" y="108.35" font-size="2.1" data-element="wall:wall_w:right:wall_w_tile">25 E</text>
+<rect x="264" y="111.2" width="146" height="6" fill="#eaf1f3"/>
+<rect x="264" y="111.2" width="1" height="6" fill="#116864"/>
+<text x="267" y="115.3" font-size="3.05" font-weight="bold" fill="#193349">Floor (mm above datum)</text>
+<text x="266" y="120.3" font-size="2.1" data-element="room:bathroom:substrate">Bathroom floor: substrate: substrate concrete slab, framed in place (house on piers) ENT · substrate top level -120 E · finished level target</text>
+<text x="269" y="123.25" font-size="2.1" data-element="room:bathroom:substrate">0 P · Tiler's screed (heating cable inside) + Tiler's adhesive together, to reach the target 108.5 E</text>
+<text x="266" y="126.2" font-size="2.1" data-element="room:bathroom:floor:floor_tile">Bathroom floor: 300 × 600 sandy beige matte (Tile Wizards porcelain, colour 'Beige'; code not legible in the photo): thickness 10 E · top</text>
+<text x="269" y="129.15" font-size="2.1" data-element="room:bathroom:floor:floor_tile">level 0 P</text>
+<rect x="264" y="132" width="146" height="6" fill="#eaf1f3"/>
+<rect x="264" y="132" width="1" height="6" fill="#116864"/>
+<text x="267" y="136.1" font-size="3.05" font-weight="bold" fill="#193349">Drainage</text>
+<text x="266" y="141.1" font-size="2.1" data-element="room:bathroom:waste:linear_drain">FW1 Bathroom: Lauxes Next Gen 35 channel 1000 × 100 × 35, brushed nickel, 50 mm outlet WO50-BN: finished level at waste ? · drain</text>
+<text x="269" y="144.05" font-size="2.1" data-element="room:bathroom:waste:linear_drain">product Lauxes Next Gen 35 Custom 1000, brushed nickel NAM · grate length 1000 M · grate width 100 M · outlet diameter 50 M · body</text>
+<text x="269" y="147" font-size="2.1" data-element="room:bathroom:waste:linear_drain">depth below grate 35 M · outlet position ?</text>
+<text x="266" y="149.95" font-size="2.1" data-element="room:bathroom:waste:square_waste">FW2 Bathroom: Kano 316 tile-insert waste 120 × 120, brushed nickel, 50 mm outlet: finished level at waste ? · drain product Kano 316</text>
+<text x="269" y="152.9" font-size="2.1" data-element="room:bathroom:waste:square_waste">Tile Insert Waste 120×120, brushed nickel NAM · grate type tile-insert NAM · grate length 120 M · grate width 120 M · outlet diameter 50</text>
+<text x="269" y="155.85" font-size="2.1" data-element="room:bathroom:waste:square_waste">M · body depth below grate ? · outlet position ?</text>
+<rect x="264" y="158.7" width="146" height="6" fill="#eaf1f3"/>
+<rect x="264" y="158.7" width="1" height="6" fill="#116864"/>
+<text x="267" y="162.8" font-size="3.05" font-weight="bold" fill="#193349">Rough-in (as entered, from the named face)</text>
+<text x="266" y="167.8" font-size="2.1" data-element="item:bath_mixer:sp:body">F2.1 Bath mixer and spout: Mixer body behind the hub (hot and cold inlets: spacing, size and depth are not on the set drawing): out from</text>
+<text x="269" y="170.75" font-size="2.1" data-element="item:bath_mixer:sp:body">finished face 0 P · across from fixture centreline 60 P · up from finished floor 750 P · along from end A 610 P</text>
+<text x="266" y="173.7" font-size="2.1" data-element="item:shower_system:sp:inlet">F5.1 Shower system: G1/2 inlet at the upper wall rose (on the rail centreline): out from finished face 0 P · across from fixture centreline 0</text>
+<text x="269" y="176.65" font-size="2.1" data-element="item:shower_system:sp:inlet">P · up from finished floor 1700 P · along from end A 2470 P</text>
+<text x="266" y="179.6" font-size="2.1" data-element="item:shower_mixer:sp:body">F6.1 Shower mixer: Mixer body behind the plate (inlet layout and rough-in depth are not on the drawing; about 33.5 mm behind the plate,</text>
+<text x="269" y="182.55" font-size="2.1" data-element="item:shower_mixer:sp:body">derived): out from finished face 0 P · across from fixture centreline 0 P · up from finished floor 1000 P · along from end A 2220 E</text>
+<text x="266" y="185.5" font-size="2.1" data-element="item:toilet:sp:waste">F11.1 Toilet: Pan waste, S-trap (floor): out from finished face 140–260 PUB · across from fixture centreline 0 PUB · up from finished floor</text>
+<text x="269" y="188.45" font-size="2.1" data-element="item:toilet:sp:waste">? · along from end A 2650 P</text>
+<text x="266" y="191.4" font-size="2.1" data-element="item:toilet:sp:water">F11.2 Toilet: Cold water point (stop tap): out from finished face 0 PUB · across from fixture centreline -180 PUB · up from finished floor</text>
+<text x="269" y="194.35" font-size="2.1" data-element="item:toilet:sp:water">180 PUB · along from end A 2470 P</text>
+<text x="266" y="197.3" font-size="2.1" data-element="item:toilet:sp:power">F11.3 Toilet: SpaLet seat power point: out from finished face 0 PUB · across from fixture centreline -330 PUB · up from finished floor 300</text>
+<text x="269" y="200.25" font-size="2.1" data-element="item:toilet:sp:power">PUB · along from end A 2320 P</text>
+<rect x="264" y="203.1" width="146" height="6" fill="#fff1dc"/>
+<rect x="264" y="203.1" width="1" height="6" fill="#813d0d"/>
+<text x="267" y="207.2" font-size="3.05" font-weight="bold" fill="#813d0d">Unresolved in this view (76)</text>
+<text x="266" y="212.2" font-size="2.1" fill="#7a3b00">• Bathroom: Lauxes Next Gen 35 channel 1000 × 100 × 35, brushed nickel, 50 mm outlet WO50-BN: finished level at waste (mm)</text>
+<text x="269" y="215.15" font-size="2.1" fill="#7a3b00">unknown; printed as &quot;?&quot; (missing finished level at waste (mm)).</text>
+<text x="266" y="218.1" font-size="2.1" fill="#7a3b00">• Bathroom: Lauxes Next Gen 35 channel 1000 × 100 × 35, brushed nickel, 50 mm outlet WO50-BN: outlet position unknown; printed as</text>
+<text x="269" y="221.05" font-size="2.1" fill="#7a3b00">&quot;?&quot; (missing outlet position along the channel (entered on the waste), outlet sideways offset (brief)).</text>
+<text x="266" y="224" font-size="2.1" fill="#7a3b00">• Bathroom: Kano 316 tile-insert waste 120 × 120, brushed nickel, 50 mm outlet: finished level at waste (mm) unknown; printed as &quot;?&quot;</text>
+<text x="269" y="226.95" font-size="2.1" fill="#7a3b00">(missing finished level at waste (mm)).</text>
+<text x="266" y="235" font-size="2.2" fill="#465867">… more: see the specification sheet / get_diagram_view</text>
+<rect x="264" y="238" width="146" height="49" fill="none" stroke="#193349" stroke-width="0.35"/>
+<rect x="264" y="238" width="146" height="9" fill="#193349"/>
+<text x="267" y="244" font-size="3.3" font-weight="bold" fill="#fff">Project: Bathroom Concept</text>
+<text x="267" y="252" font-size="2.85" font-weight="bold" fill="#193349">Stage diagram: 9. Fit-out: fixtures and their service points</text>
+<text x="267" y="257" font-size="2.7" font-weight="bold" fill="#116864">Scale 1:20 @ A3 · Exported 2026-12-26 · not a revision of A-01</text>
+<text x="267" y="262.5" font-size="2.5" >Site / room: Bathroom (no site address recorded)</text>
+<text x="267" y="267.5" font-size="2.5" >Prepared by: ? · Plan: Bathroom Concept</text>
+<rect x="264" y="279" width="146" height="8" fill="#952339"/>
+<text x="337" y="283.9" font-size="2.45" text-anchor="middle" fill="#fff" font-weight="bold">PROPOSED · FOR TRADE REVIEW · NOT AS-BUILT · NOT A COMPLIANCE CERTIFICATE</text>
 </svg>

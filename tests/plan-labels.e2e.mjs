@@ -62,6 +62,44 @@ async function readLayout(page) {
   });
 }
 
+/** Inspect the actual visible glyph boxes, after SVG transforms and font selection. */
+async function checkAnnotations(page, name) {
+  const { marks, canvas } = await page.locator(".editor-svg").evaluate((svg) => {
+    const box = (el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    const marks = [...svg.querySelectorAll("text")].map((el) => ({
+      role: el.dataset.role, text: el.textContent, ...box(el),
+    })).filter((a) => a.width && a.height);
+    return { marks, canvas: box(svg) };
+  });
+  assert.ok(marks.length, `${name} has no visible labels`);
+  for (let i = 0; i < marks.length; i++) {
+    const mark = marks[i];
+    assert.ok(inside(mark, canvas), `${name} clips "${mark.text}"`);
+    for (const other of marks.slice(i + 1)) {
+      assert.ok(!overlaps(mark, other), `${name} overlaps "${mark.text}" with "${other.text}"`);
+    }
+  }
+  return marks;
+}
+
+async function checkOpeningGeometry(page) {
+  const geometry = await page.evaluate(() => {
+    const svg = document.querySelector(".editor-svg");
+    const room = svg.querySelector('[data-id="bathroom"] > rect').getBoundingClientRect();
+    const leaf = svg.querySelector('[data-role="door-leaf"]');
+    const point = (at) => {
+      const p = leaf.getPointAtLength(at).matrixTransform(leaf.getScreenCTM());
+      return [Math.round(2110 * (p.x - room.x) / room.width), Math.round(3020 * (p.y - room.y) / room.height)];
+    };
+    return [point(0), point(leaf.getTotalLength())];
+  });
+  // Bathroom Concept's south wall runs right to left. Hinge B is at the west jamb.
+  assert.deepEqual(geometry, [[120, 3070], [120, 3870]], "door swings outwards from its recorded hinge");
+}
+
 async function readScale(page) {
   return page.evaluate(() => {
     const model = window.__alza.store.getState().model;
@@ -159,7 +197,7 @@ async function buildBathroom(page) {
     for (let i = 0; i < 4; i++) {
       const [ax, ay] = corners[i];
       const [bx, by] = corners[(i + 1) % 4];
-      const result = await run("add_wall", { ax, ay, bx, by });
+      const result = await run("add_wall", { ax, ay, bx, by, thickness: [0.493, 0.124, 0.124, 0.152][i] });
       if (!result.ok) throw new Error(result.summary);
     }
     const room = await run("add_room", { x: 0, y: 0, w: W, h: D, label: "Bathroom", floor: "tile" });
@@ -221,6 +259,19 @@ try {
     `bathroom auto-fit scale ${bathScale.toFixed(1)} px/m, canvas ${bathroom.svg.w}×${bathroom.svg.h}, room ${bathroom.rooms[0].fontSize}px, dims ${bathroom.dims.map((dim) => dim.fontSize).join("/")}px`,
   );
 
+  // A thick wall stops at each thinner return's outer face. Its measured line stays put.
+  const corners = await page.locator('[data-role="wall-body"]').first().evaluate((path) => {
+    const line = path.parentElement.querySelector("line");
+    const start = line.x1.baseVal.value, end = line.x2.baseVal.value;
+    const mm = (v) => Math.round(v * 2110 / (end - start));
+    return [
+      mm(start - path.getPointAtLength(0).x),
+      mm(path.getPointAtLength(path.getTotalLength()).x - end),
+      getComputedStyle(path).strokeLinecap,
+    ];
+  });
+  assert.deepEqual(corners, [76, 62, "butt"]);
+  await checkAnnotations(page, "survey");
   const zoomed = await zoomOut(page);
   const bathroomZoomed = await readLayout(page);
   for (const room of bathroomZoomed.rooms) {
@@ -242,6 +293,32 @@ try {
   assert.equal(concept.dims.length, 4, "Bathroom Concept has four wall dimensions");
   assertReadablePlan("Bathroom Concept auto-fit", concept);
   console.log(`Bathroom Concept auto-fit: room ${concept.rooms[0].text} ${concept.rooms[0].fontSize}px`);
+
+  const modelBefore = await page.evaluate(() => JSON.stringify(window.__alza.store.getState().model));
+  const marks = await checkAnnotations(page, "Bathroom Concept");
+  assert.equal(marks.filter((m) => m.role === "service-label").length, 6);
+  assert.ok(marks.some((m) => m.text === "Vanity"), "rotated vanity label is visible beside the cabinet");
+  assert.ok(marks.some((m) => m.text === "Corner bath"));
+  assert.ok(marks.some((m) => m.role === "drainage-label" && m.text.includes("level ?")));
+  assert.ok(marks.some((m) => m.role === "drainage-label" && m.text.includes("fall ?")));
+  await checkOpeningGeometry(page);
+  await page.locator('[data-role="room-label"]').click({ force: true });
+  await page.locator('[data-role="heating"][data-editing]').waitFor();
+  await checkAnnotations(page, "Bathroom Concept heating");
+  await page.locator(".editor-svg").click({ position: { x: 12, y: 12 } });
+  await zoomOut(page);
+  await checkAnnotations(page, "Bathroom Concept zoomed out");
+  assert.equal(await page.evaluate(() => JSON.stringify(window.__alza.store.getState().model)), modelBefore,
+    "inspecting and zooming the sample leave it unchanged");
+
+  // Reopen at phone width so the editor uses its real narrow auto-fit scale.
+  await page.getByRole("button", { name: "Projects" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await sample.getByRole("button", { name: "Open" }).click();
+  await waitForAutoFit(page);
+  await checkAnnotations(page, "Bathroom Concept on phone");
+  await checkOpeningGeometry(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Sunset Loft no longer ships, but its geometry is still the multi-room case.
   // Build it through the public tools, then reopen it so auto-fit runs on it.
@@ -265,7 +342,9 @@ try {
     `Sunset Loft auto-fit scale ${loftScale.toFixed(1)} px/m, canvas ${sunset.svg.w}×${sunset.svg.h}, rooms ${sunset.rooms.map((room) => `${room.text} ${room.fontSize}px`).join(" | ")}`,
   );
 
+  await checkAnnotations(page, "Sunset Loft");
   const loftZoom = await zoomOut(page);
+  await checkAnnotations(page, "Sunset Loft zoomed out");
   const loftZoomed = await readLayout(page);
   for (const room of loftZoomed.rooms) assert.ok(room.fontSize >= 8, `zoomed-out loft label is ${room.fontSize}px`);
   for (const dim of loftZoomed.dims) assert.ok(dim.fontSize >= 8, `zoomed-out loft dimension is ${dim.fontSize}px`);

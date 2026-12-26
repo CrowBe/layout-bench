@@ -32,6 +32,11 @@ documents `ALZA_BASE_URL`, `E2E_JOBS` and `UPDATE_SHOTS`. A suite that needs the
 runtime (`navigator.modelContextTesting`, Chromium with `--enable-features=WebMCP,WebMCPTesting`)
 prints `SKIP:` with the reason when it is missing.
 
+`npm run test:e2e -- duplex` exercises a published bathroom design from buildingSMART's
+Duplex Apartment. [The suite](tests/duplex.e2e.mjs) records the source, licence and
+coordinate conversion. It uses an offline extract and saves the importable project,
+drawings, snapshot PNGs and OBJ exports under `test-results/duplex/`.
+
 ## Repository map
 
 ```
@@ -138,14 +143,14 @@ its notes; do not invent values for it. Its outputs are committed under `shots/`
 README). After changing anything that affects rendering, regenerate them:
 
 ```bash
-npm run stage-pack && npm run sample-sheets && npm run printables && npm run print-3d
-npm run dev & node stage-shots.mjs     # 3D renders need the dev server
+npm run stage-pack && npm run sample-sheets
+node stage-shots.mjs     # run npm run dev in another shell first
+npm run printables && npm run print-3d
 ```
 
-`stage-pack` and `sample-sheets` open the sample as the app does and fail if rendering changed
-the model. Commit
-the regenerated files with the change; a clean `git status` after regenerating means the saved
-outputs match.
+`stage-pack`, `sample-sheets` and `stage-shots.mjs` open the sample as the app does and fail
+if rendering changed the model. The overview PDF embeds the 3D renders. Commit the
+regenerated files with the change.
 
 ## Docs
 

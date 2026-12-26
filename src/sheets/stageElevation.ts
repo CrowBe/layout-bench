@@ -21,11 +21,10 @@ import { roughIn } from "../model/fixtures";
 import { installationReading } from "../model/installation";
 import { itemPolygon } from "../model/outline";
 import { roomBeside, runLimit, tilingLayout, type RunLimit } from "../model/tiling";
-import { PAPER, esc, f1, mm, tag } from "./floorPlan";
+import { PAPER, accent, annotations, elevationPanel, esc, f1, frame, halo, ink, lettering, mm, notes, pointColour, tag, titleBlock, wallName } from "./drawing";
 import { dimStatus, envelopeStatus, notRecordedLines, stopgapDash, type Stopgap, type ViewElement } from "./stageView";
 
 const DRAW = { x: 12, y: 12, w: 262, h: 268 };
-const PANEL = { x: 280, w: 132 };
 const SCALES = [10, 20, 25, 50, 100];
 /** a fixture whose footprint comes this close to the face is drawn on its elevation */
 const NEAR_FACE = 0.15;
@@ -124,8 +123,8 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
   if (!w) throw new Error(`No wall ${wallId}`);
   const vis = new Set(elements.map((e) => e.id));
   const parts: string[] = [];
-  const text = (x: number, y: number, s: string, size = 2.2, extra = "") =>
-    parts.push(`<text x="${f1(x)}" y="${f1(y)}" font-size="${size}" ${extra}>${esc(s)}</text>`);
+  const text = lettering(parts);
+  const labels = annotations(parts, elevationPanel);
   const line = (x1: number, y1: number, x2: number, y2: number, extra = "") =>
     parts.push(`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" ${extra}/>`);
   const rect = (x: number, y: number, rw: number, rh: number, extra = "") =>
@@ -154,8 +153,8 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
   const X = (s: number) => (mirror ? ox + (len - s) * k : ox + s * k);
   const Y = (z: number) => oy - z * k;
 
-  parts.push(`<rect x="5" y="5" width="410" height="287" fill="none" stroke="#000" stroke-width="0.5"/>`);
-  rect(DRAW.x, DRAW.y, DRAW.w, DRAW.h, `fill="none" stroke="#999" stroke-width="0.2"`);
+  frame(parts, elevationPanel, "ELEVATION", `${opts.label} · Wall ${wallName(model, w)}, ${side} side`, N,
+    `Elevation looking at the face from ${room?.label ?? "the room"}; end A ${mirror ? "on the right" : "on the left"}.`);
 
   // ---- run limits at the stage face of each return wall ----
   const limA: RunLimit | null = face ? runLimit(model, w, side, "a", face.name as never) : null;
@@ -171,11 +170,11 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
   const fill: Record<string, string> = { existing: "#eeeeee", frame: "#efe2cf", board: "#f3e3c3", waterproofing: "#cfe4f3", adhesive: "#e3e3e3", finished: "#ffffff" };
   const wallShown = vis.has(`wall:${w.id}`) || !!face;
   if (wallShown) {
-    rect(X(s0), Y(w.height), (s1 - s0) * k * (mirror ? -1 : 1), w.height * k, `fill="${face ? fill[face.name] ?? "#f4f4f4" : "#f4f4f4"}" stroke="#222" stroke-width="0.35" ${face?.layerId ? de(`wall:${w.id}:${side}:${face.layerId}`) : de(`wall:${w.id}`)}`);
+    rect(X(s0), Y(w.height), (s1 - s0) * k * (mirror ? -1 : 1), w.height * k, `fill="${face ? fill[face.name] ?? "#f4f4f4" : "#f4f4f4"}" stroke="${ink}" stroke-width="0.45" ${face?.layerId ? de(`wall:${w.id}:${side}:${face.layerId}`) : de(`wall:${w.id}`)}`);
     // the return walls, cut at the face
     for (const [s, dir] of [[s0, -1], [s1, 1]] as const) {
       const ww = 4 * (mirror ? -dir : dir);
-      rect(X(s), Y(w.height), ww, w.height * k, `fill="#bdbdbd" stroke="#222" stroke-width="0.25"`);
+      rect(X(s), Y(w.height), ww, w.height * k, `fill="#b6c5cd" stroke="${ink}" stroke-width="0.35"`);
     }
   }
   text(X(s0), Y(w.height) - 2.5, "A", 3, `font-weight="bold" text-anchor="middle"`);
@@ -200,25 +199,28 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
     rect(X(a), Y(o.sill + o.height), (b - a) * k * (mirror ? -1 : 1), o.height * k, `fill="#dfe9f2" stroke="#2f78b7" stroke-width="0.35" ${de(`opening:${o.id}`)}`);
     const cx = (X(a) + X(b)) / 2;
     const mid = Y(o.sill + o.height / 2);
-    text(cx, mid - 1, `${o.kind === "door" ? "DOOR" : "WINDOW"} ${mm(o.width)} ${tag(dimStatus(o.widthDefaulted))} × ${mm(o.height)} ${tag(dimStatus(o.heightDefaulted))}`, 2, `text-anchor="middle" fill="#2f78b7"`);
-    if (o.kind === "window") text(cx, mid + 2.4, `sill ${mm(o.sill)} ${tag(dimStatus(o.sillDefaulted))} above ${datum}`, 1.8, `text-anchor="middle" fill="#2f78b7"`);
+    labels.reserve({ x: cx, y: mid }, 88, 14);
+    text(cx, mid - 2.2, `${o.kind === "door" ? "DOOR" : "WINDOW"} ${mm(o.width)} ${tag(dimStatus(o.widthDefaulted))} × ${mm(o.height)} ${tag(dimStatus(o.heightDefaulted))}`, 2.9, `text-anchor="middle" font-weight="bold" fill="#175e91" ${halo}`);
+    if (o.kind === "window") text(cx, mid + 1.8, `sill ${mm(o.sill)} ${tag(dimStatus(o.sillDefaulted))} above ${datum}`, 2.45, `text-anchor="middle" fill="#175e91" ${halo}`);
     // a jamb is the centre ± half the width, read from the A-end face: no better than the width, the
     // centre's own status (entered, as the spec prints it) or the face
     const jambTag = tag(weakestStatus([dimStatus(o.widthDefaulted), "entered", ...(limA?.resolved ? [limA.basis] : [])]));
-    text(cx, mid + 4.8, `jambs ${limA?.resolved ? `${mm(a - s0)} / ${mm(b - s0)} ${jambTag} from ${face!.label} at A` : `${mm(a)} / ${mm(b)} ${jambTag} from end A`}`, 1.8, `text-anchor="middle" fill="#2f78b7"`);
+    text(cx, mid + 5.4, `jambs ${limA?.resolved ? `${mm(a - s0)} / ${mm(b - s0)} ${jambTag} from ${face!.label} at A` : `${mm(a)} / ${mm(b)} ${jambTag} from end A`}`, 2.45, `text-anchor="middle" fill="#175e91" ${halo}`);
   }
 
   // ---- floor levels where they meet the wall ----
   const floorRows: string[] = [];
+  const edge = Math.max(X(s0), X(s1));
+  const levelsToLabel: { y: number; label: string }[] = [];
   if (room && fb) {
     const levels = floorLevels(fb);
     const shownLevels = levels.filter((lv) => lv.level === "substrate" ? vis.has(`room:${room.id}:substrate`) : vis.has(`room:${room.id}:floor:${lv.level}`));
     for (const lv of shownLevels) {
       const layer = fb.layers.find((l) => l.id === lv.level);
-      const name = layer ? floorLayerLabel(layer) : "substrate";
+      const name = layer ? `${lv.kind}: ${floorLayerLabel(layer)}` : "substrate";
       if (!lv.resolved) { floorRows.push(`${name} top: ? (${lv.missing.join(", ")})`); continue; }
       line(X(s0), Y(lv.top!), X(s1), Y(lv.top!), `stroke="#7a5230" stroke-width="0.3"${stopgapDash(opts.stopgap, (layer ? `floor-${layer.kind}` : "floor-substrate") as never)} ${layer ? de(`room:${room.id}:floor:${layer.id}`) : de(`room:${room.id}:substrate`)}`);
-      text(Math.max(X(s0), X(s1)) + 5, Y(lv.top!) + 0.7, `${name} ${lv.top! >= 0 ? "+" : ""}${mm(lv.top!)} ${tag(lv.basis)}`, 1.7, `fill="#7a5230"`);
+      levelsToLabel.push({ y: Y(lv.top!), label: `${lv.kind} ${lv.top! >= 0 ? "+" : ""}${mm(lv.top!)} ${tag(lv.basis)}` });
       floorRows.push(`${name} top ${mm(lv.top!)} ${tag(lv.basis)} above ${datum} (flat build-up level)`);
     }
     // the finished floor along the face, with falls, where planes are recorded and the finished floor or fixtures are shown
@@ -244,7 +246,15 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
     }
   }
   line(X(s0) - (mirror ? -8 : 8), Y(0), X(s1) + (mirror ? -8 : 8), Y(0), `stroke="#000" stroke-width="0.25" stroke-dasharray="2 1"`);
-  text(Math.min(X(s0), X(s1)) - 9, Y(0) + 0.7, `0 = ${datum}`, 1.7, `text-anchor="end" fill="#444"`);
+  // Thin adjacent layers can be a fraction of a paper mm apart. Keep each leader
+  // on its actual level and separate only its label. Full layer names appear at right.
+  let lastY = -Infinity;
+  for (const lv of levelsToLabel.sort((a, b) => a.y - b.y)) {
+    lastY = Math.max(lastY + 4.5, lv.y + 3);
+    line(edge, lv.y, edge + 6, lastY, 'stroke="#844717" stroke-width="0.23"');
+    text(edge + 7, lastY + 0.8, lv.label, 2.4, 'fill="#844717" font-weight="bold" data-role="floor-level"', DRAW.x + DRAW.w - edge - 9);
+    labels.reserve({ x: edge + 20, y: lastY }, 40, 4.5);
+  }
 
   // ---- fixtures against this face ----
   const fixtureNo = new Map(model.items.map((it, i) => [it.id, `F${i + 1}`]));
@@ -279,20 +289,13 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
     placed.push({ item: it, no: fixtureNo.get(it.id)!, label: catalogForItem(it)?.label ?? it.kind, s0: Math.min(...ss), s1: Math.max(...ss), depth: -1, ...(spanBasis ? { spanBasis } : {}), ...vertical(model, it, room, flatFinished) });
   }
   placed.sort((a, b) => b.depth - a.depth);
-  const labels: { x: number; y: number; w: number }[] = [];
-  /** Place a label right of (x, y), stepping up past the ones already placed; a leader joins a moved label. */
-  const callout = (x: number, y: number, s: string, colour: string, extra = "") => {
-    const box = { x: x + 1.6, y: y - 1.2, w: s.length * 0.95 };
-    while (labels.some((b) => Math.abs(b.y - box.y) < 2.1 && box.x < b.x + b.w && b.x < box.x + box.w)) box.y -= 2.3;
-    labels.push(box);
-    if (Math.abs(box.y - (y - 1.2)) > 0.1) line(x, y, box.x, box.y + 0.4, `stroke="${colour}" stroke-width="0.12"`);
-    text(box.x, box.y, s, 1.7, `fill="${colour}" ${extra}`);
-  };
+  const tags: { p: Pt; no: string }[] = [];
+  const callouts: (() => void)[] = [];
   for (const p of placed) {
     if (p.z0 === undefined || p.z1 === undefined) continue; // height unknown: listed, never drawn
-    rect(X(p.s0), Y(p.z1), (p.s1 - p.s0) * k * (mirror ? -1 : 1), (p.z1 - p.z0) * k, `fill="#ffffff" fill-opacity="0.82" stroke="#444" stroke-width="0.3" ${p.dashed ? `stroke-dasharray="1.2 0.6"` : stopgapDash(opts.stopgap, "fixtures").trim()} ${de(`item:${p.item.id}`)}`);
+    rect(X(p.s0), Y(p.z1), (p.s1 - p.s0) * k * (mirror ? -1 : 1), (p.z1 - p.z0) * k, `fill="#e9f2f6" fill-opacity="0.91" stroke="${ink}" stroke-width="0.4" ${p.dashed ? `stroke-dasharray="1.2 0.6"` : stopgapDash(opts.stopgap, "fixtures").trim()} ${de(`item:${p.item.id}`)}`);
     const cx = (X(p.s0) + X(p.s1)) / 2;
-    text(cx, Y(p.z1) + 2.6, p.no, 2.2, `text-anchor="middle" font-weight="bold"`);
+    tags.push({ p: { x: cx, y: Y(p.z1) + Math.min(4, (p.z1 - p.z0) * k / 2) }, no: p.no });
   }
   // set-out of a fixture anchored to this face (#89): its centreline from the face at A and its
   // bottom above the datum, each with its own status, beside the fixture
@@ -301,7 +304,9 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
     const c = (p.s0 + p.s1) / 2;
     line(X(c), Y(p.z1!) - 2, X(c), Y(p.z0) + 2, `stroke="#2b6e3f" stroke-width="0.15" stroke-dasharray="2 0.6 0.4 0.6" data-role="set-out-centreline" data-setout="item:${esc(p.item.id)}"`);
     const centre = limA?.resolved ? `${mm(c - s0)} ${tag(p.spanBasis)} from A` : `${mm(c)} ${tag(p.spanBasis)} from end A`;
-    callout(Math.max(X(p.s0), X(p.s1)), Y(p.z0), `${p.no} c/l ${centre} · bottom ${mm(p.z0)} ${tag(p.basis)}`, "#2b6e3f", `data-role="set-out" data-setout="item:${esc(p.item.id)}"`);
+    const point = { x: X(c), y: Y(p.z0) };
+    const label = `${p.no} c/l ${centre} · bottom ${mm(p.z0)} ${tag(p.basis)}`;
+    callouts.push(() => labels.place(point, [label], "#22663c", 2.35, `data-role="set-out" data-setout="item:${esc(p.item.id)}"`, "above"));
   }
 
   // ---- service points on fixtures set out from this face ----
@@ -314,7 +319,7 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
       const no = `${fixtureNo.get(it.id)}.${i + 1}`;
       const floorAt = localFinished(model, room, r.x, r.y, flatFinished);
       const z = r.level ?? (r.up !== undefined && floorAt.level !== undefined ? floorAt.level + r.up : undefined);
-      const colour = r.service === "waste" ? "#7a5230" : r.service === "water" ? "#2f78b7" : "#c0392b";
+      const colour = pointColour(r.service);
       // along the face a point is no better placed than its fixture's set-out and the face it is read from
       const alongStatus = r.status === "derived" ? r.status : weakestStatus([r.status, it.anchor!.status, ...(limA?.resolved ? [limA.basis] : [])]);
       const alongText = r.alongFromA !== undefined ? fromA(r.alongFromA, alongStatus) : "along ?";
@@ -323,53 +328,47 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
       spRows.push({ s: `${no} ${r.service} · ${r.label}: ${alongText} · ${upText}${outText}`, extra: `fill="${colour}" ${de(id)}` });
       if (r.alongFromA === undefined || z === undefined) return; // listed with "?"; never placed where it is not known
       const px = X(r.alongFromA), py = Y(z);
-      parts.push(`<circle cx="${f1(px)}" cy="${f1(py)}" r="1.1" fill="${colour}" ${de(id)}/>`);
-      callout(px, py, `${no} ${r.up !== undefined ? `${mm(r.up)} ${tag(r.status)}` : "?"} AFF`, colour);
+      parts.push(`<circle cx="${f1(px)}" cy="${f1(py)}" r="1.35" stroke="#fff" stroke-width="0.3" fill="${colour}" ${de(id)}/>`);
+      const point = { x: px, y: py };
+      labels.reserve(point, 3.2, 3.2);
+      callouts.unshift(() => labels.place(point, [`${no} ${r.up !== undefined ? `${mm(r.up)} ${tag(r.status)}` : "?"} AFF`], colour, 2.5));
     });
   }
 
   // ---- dimensions: run between return faces, wall height ----
-  const yDim = Y(0) + 12;
+  const yDim = Math.max(Y(0) + 15, lastY + 7);
+  const cx = (X(s0) + X(s1)) / 2;
+  text(cx, yDim + 5.6, `0 = ${datum}`, 2.6, 'text-anchor="middle" fill="#475e6b"', DRAW.w - 12);
+  labels.reserve({ x: cx, y: yDim + 1 }, DRAW.w, 15);
   if (limA?.resolved && limB?.resolved) {
-    line(X(s0), yDim, X(s1), yDim, `stroke="#000" stroke-width="0.2"`);
-    for (const s of [s0, s1]) line(X(s), yDim - 1.5, X(s), yDim + 1.5, `stroke="#000" stroke-width="0.3"`);
-    text((X(s0) + X(s1)) / 2, yDim - 1.2, `${mm(s1 - s0)} between ${face!.label}s of the return walls (${tag(weakestStatus([limA.basis, limB.basis]))})`, 2.1, `text-anchor="middle" data-dim="run"`);
+    line(X(s0), yDim, X(s1), yDim, `stroke="${accent}" stroke-width="0.25"`);
+    for (const s of [s0, s1]) line(X(s), yDim - 1.5, X(s), yDim + 1.5, `stroke="${accent}" stroke-width="0.4"`);
+    text((X(s0) + X(s1)) / 2, yDim - 1.8, `${mm(s1 - s0)} between ${face!.label}s of the return walls (${tag(weakestStatus([limA.basis, limB.basis]))})`, 2.9, `text-anchor="middle" fill="${accent}" font-weight="bold" data-dim="run"`);
   } else {
-    text((X(0) + X(len)) / 2, yDim - 1.2, face ? `run between return faces: ? (${[...(limA?.missing ?? []), ...(limB?.missing ?? [])].slice(0, 2).join("; ")})` : `drawn length ${mm(len)} (no face of this side is shown)`, 2, `text-anchor="middle" fill="${face ? "#b00020" : "#000"}"`);
+    text((X(0) + X(len)) / 2, yDim - 1.8, face ? `run between return faces: ? (${[...(limA?.missing ?? []), ...(limB?.missing ?? [])].slice(0, 2).join("; ")})` : `drawn length ${mm(len)} (no face of this side is shown)`, 2.55, `text-anchor="middle" fill="${face ? "#b00020" : ink}"`, DRAW.w - 12);
   }
-  const xH = Math.max(X(s0), X(s1)) + 22;
-  line(xH, Y(0), xH, Y(w.height), `stroke="#000" stroke-width="0.2"`);
-  text(xH + 1.5, Y(w.height / 2), `${mm(w.height)} ${tag(dimStatus(w.heightDefaulted))} wall height above ${datum}`, 1.8, `transform="rotate(-90 ${f1(xH + 1.5)} ${f1(Y(w.height / 2))})" text-anchor="middle"`);
-
-  // ---- scale bar ----
-  const sbY = DRAW.y + DRAW.h - 7;
-  for (let i = 0; i < 2; i++) rect(DRAW.x + 6 + i * 0.5 * k, sbY, 0.5 * k, 1.5, `fill="${i % 2 ? "#fff" : "#000"}" stroke="#000" stroke-width="0.2"`);
-  text(DRAW.x + 6, sbY - 1, "0", 2);
-  text(DRAW.x + 6 + k, sbY - 1, "1 m", 2);
-  text(DRAW.x + 6, sbY + 4.5, `Scale 1:${N} at A3. Elevation looking at the face from ${room?.label ?? "the room"}; end A ${mirror ? "on the right" : "on the left"}. Dimensions in mm.`, 2);
+  const xH = edge + 14;
+  line(xH, Y(0), xH, Y(w.height), `stroke="${accent}" stroke-width="0.25"`);
+  for (const h of [0, w.height]) line(xH - 1.5, Y(h), xH + 1.5, Y(h), `stroke="${accent}" stroke-width="0.4"`);
+  text(xH + 4, Y(w.height / 2), `${mm(w.height)} ${tag(dimStatus(w.heightDefaulted))} wall height above ${datum}`, 2.8,
+    `transform="rotate(-90 ${f1(xH + 4)} ${f1(Y(w.height / 2))})" text-anchor="middle" fill="${accent}" font-weight="bold"`, Math.max(70, w.height * k));
+  labels.reserve({ x: xH + 2, y: Y(w.height / 2) }, 7, Math.max(70, w.height * k));
+  for (const { p, no } of tags) labels.place(p, [no], ink, 3, 'data-role="fixture-tag"', "centre");
+  for (const show of callouts) show();
+  labels.finish();
 
   // ---- panel ----
-  let y = 15;
-  let overflowed = false;
-  const BOTTOM = 232;
-  const x0 = PANEL.x;
-  const heading = (s: string) => { if (y > BOTTOM) return; text(x0, y, s, 2.7, `font-weight="bold"`); y += 4.2; };
-  const row = (s: string, size = 1.95, extra = "") => {
-    const max = Math.floor((PANEL.w - 3) / (size * 0.5));
-    const lines: string[] = [];
-    let cur = "";
-    for (const word of s.split(" ")) { if ((cur + " " + word).trim().length > max && cur) { lines.push(cur); cur = word; } else cur = (cur + " " + word).trim(); }
-    if (cur) lines.push(cur);
-    for (const [i, l] of lines.entries()) {
-      if (y > BOTTOM) { if (!overflowed) { text(x0, y, "… more: see the specification sheet", 1.9, `fill="#666"`); overflowed = true; } return; }
-      text(x0 + (i ? 3 : 0), y, l, size, extra);
-      y += size + 0.9;
-    }
-  };
+  const { heading, row, gap } = notes(parts, elevationPanel, "… more: see the specification sheet");
+  const acks = opts.acknowledged ?? [];
+  if (acks.length) {
+    heading(`Exported past ${acks.length} blocking finding(s)`);
+    acks.forEach((a) => row(`• ${a.code} (${a.ref}), ${a.by}: ${a.reason}`, 2.25, 'fill="#b00020"'));
+    gap();
+  }
   heading(`Stage: ${opts.label}`);
-  row(`Wall ${w.id.replace(/^wall_/, "")}, ${side} side, facing ${room?.label ?? "?"}. Same visible set as the stage plan; everything else hidden, not removed.`);
-  row("Status: SC site-confirmed · M measured · PUB published · P proposed · E estimated · DER derived · ENT entered · DEF default · ? unknown", 1.8, `fill="#444"`);
-  y += 1.5;
+  row(`Wall ${wallName(model, w)}, ${side} side, facing ${room?.label ?? "?"}. Same visible set as the stage plan; everything else hidden, not removed.`);
+  row("Status: SC site-confirmed · M measured · PUB published · P proposed · E estimated · DER derived · MOD modelled · NAM named · ENT entered · DEF default · ? unknown", 2.25, `fill="#444"`);
+  gap();
   heading("This face");
   if (!face) row("No face or layer of this side is shown: the wall is drawn at its drawn length only.");
   else {
@@ -379,41 +378,27 @@ export function renderStageElevation(model: PlanModel, elements: ViewElement[], 
     if (limB) row(`End B: ${limB.label}${limB.resolved ? ` at ${mm(limB.s!)} ${tag(limB.basis)} along the drawn line` : ": ?"}.`);
     if (tileNote) row(tileNote);
   }
-  if (opts.stopgap) { y += 1.5; heading("STOPGAP VIEW: not recorded"); notRecordedLines(opts.stopgap).forEach((l) => row(l, 1.95, `fill="#b00020"`)); }
-  if (floorRows.length) { y += 1.5; heading("Floor at this wall"); floorRows.forEach((r) => row(r)); }
+  if (opts.stopgap) { gap(); heading("STOPGAP VIEW: not recorded"); notRecordedLines(opts.stopgap).forEach((l) => row(l, 2.3, `fill="#b00020"`)); }
+  if (floorRows.length) { gap(); heading("Floor at this wall"); floorRows.forEach((r) => row(r)); }
   if (placed.length) {
-    y += 1.5;
+    gap();
     heading("Fixtures against this face");
     for (const p of placed) {
       const along = p.spanBasis ? `${fromA(p.s0, p.spanBasis)} to ${limA?.resolved ? mm(p.s1 - s0) : mm(p.s1)} ${tag(p.spanBasis)}` : "position along the face ? (no wall set-out recorded)";
       const up = p.z0 === undefined || p.z1 === undefined ? "height ?" : `${mm(p.z0)} ${tag(p.basis)} to ${mm(p.z1)} ${tag(p.topBasis ?? p.basis)} above ${datum}`;
-      row(`${p.no} ${p.label}: ${along} · ${up} · ${p.heightNote}`, 1.95, de(`item:${p.item.id}`));
+      row(`${p.no} ${p.label}: ${along} · ${up} · ${p.heightNote}`, 2.3, de(`item:${p.item.id}`));
     }
   }
-  if (spRows.length) { y += 1.5; heading("Service points (AFF = above finished floor)"); spRows.forEach((r) => row(r.s, 1.95, r.extra)); }
+  if (spRows.length) { gap(); heading("Service points (AFF = above finished floor)"); spRows.forEach((r) => row(r.s, 2.3, r.extra)); }
   const refs = new Set([w.id, ...placed.map((p) => p.item.id), ...openings.map((o) => o.id)]);
   const shownEls = new Set(elements.filter((e) => refs.has(e.ref) && (e.side === undefined || e.side === side)).map((e) => e.id));
   const unresolved = opts.findings.filter((f) => f.severity === "advisory" && f.ref.split(",").some((r) => shownEls.has(r) || refs.has(r)));
-  if (unresolved.length) { y += 1.5; heading(`Unresolved on this face (${unresolved.length})`); unresolved.slice(0, 8).forEach((f) => row(`• ${f.message}`, 1.85, `fill="#7a3b00"`)); if (unresolved.length > 8) row(`… ${unresolved.length - 8} more: see the specification sheet`, 1.85, `fill="#666"`); }
-  const acks = opts.acknowledged ?? [];
-  if (acks.length) { y += 1.5; heading(`Exported past ${acks.length} blocking finding(s)`); acks.slice(0, 4).forEach((a) => row(`• ${a.code} (${a.ref}), ${a.by}: ${a.reason}`, 1.85, `fill="#b00020"`)); }
-
-  // ---- title block ----
-  const tb = model.sheetSet?.titleBlock ?? {};
-  const tbY = 238;
-  rect(x0 - 2, tbY, PANEL.w, 292 - tbY - 3, `fill="none" stroke="#000" stroke-width="0.35"`);
-  const tby = (i: number) => tbY + 5 + i * 5;
-  text(x0, tby(0), `Project: ${tb.project?.trim() || "?"}`, 2.5, `font-weight="bold"`);
-  text(x0, tby(1), `Site / room: ${tb.site?.trim() || "?"}`, 2.2);
-  text(x0, tby(2), `Stage elevation: ${opts.label} · wall ${w.id}, ${side} side`, 2.2);
-  text(x0, tby(3), `Scale 1:${N} @ A3 · ${opts.date ? `Exported ${opts.date} · not a revision of A-01` : "PREVIEW, not exported"}`, 2.2);
-  text(x0, tby(4), `Prepared by: ${tb.preparedBy?.trim() || "?"} · Plan: ${model.name}`, 2.1);
-  text(x0, tby(5), opts.note ? `Note: ${opts.note}` : "", 2);
-  rect(x0 - 2, tby(6) - 3.4, PANEL.w, 7, `fill="#b00020"`);
-  text(x0 + PANEL.w / 2 - 2, tby(6) + 1.2, "PROPOSED · FOR TRADE REVIEW · NOT AS-BUILT · NOT A COMPLIANCE CERTIFICATE", 1.75, `text-anchor="middle" fill="#fff" font-weight="bold"`);
+  if (unresolved.length) { gap(); heading(`Unresolved on this face (${unresolved.length})`); unresolved.slice(0, 8).forEach((f) => row(`• ${f.message}`, 2.2, `fill="#7a3b00"`)); if (unresolved.length > 8) row(`… ${unresolved.length - 8} more: see the specification sheet`, 2.2, `fill="#666"`); }
+  titleBlock(parts, elevationPanel, model, `Stage elevation: ${opts.label} · wall ${w.id}, ${side} side`,
+    `Scale 1:${N} @ A3 · ${opts.date ? `Exported ${opts.date} · not a revision of A-01` : "PREVIEW, not exported"}`, opts.note);
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${PAPER.w}mm" height="${PAPER.h}mm" viewBox="0 0 ${PAPER.w} ${PAPER.h}" font-family="Helvetica, Arial, sans-serif" data-sheet="stage-elevation" data-wall="${esc(w.id)}" data-side="${side}" data-scale="${N}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${PAPER.w}mm" height="${PAPER.h}mm" viewBox="0 0 ${PAPER.w} ${PAPER.h}" font-family="Arial, Helvetica, sans-serif" fill="${ink}" data-sheet="stage-elevation" data-wall="${esc(w.id)}" data-side="${side}" data-scale="${N}">`,
     `<metadata id="stage-view">${esc(JSON.stringify({ label: opts.label, surface: surfaceId(w, side), elements: elements.map((e) => e.id) }))}</metadata>`,
     `<rect width="${PAPER.w}" height="${PAPER.h}" fill="#fff"/>`,
     ...parts,

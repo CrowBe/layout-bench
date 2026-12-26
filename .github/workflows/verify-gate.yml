@@ -27,6 +27,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - run: npm test
+      - name: Check the public Duplex bathroom, plan labels and drawing exports
+        run: npm run test:e2e -- duplex plan-labels sheets stage-views
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duplex-drawings
+          path: test-results/duplex/
+          if-no-files-found: warn
   outputs-diff:
     runs-on: ubuntu-24.04
     outputs:

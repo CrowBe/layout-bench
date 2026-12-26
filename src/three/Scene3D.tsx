@@ -7,11 +7,11 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { OBJExporter } from "three/examples/jsm/exporters/OBJExporter.js";
+import { fitOrbit, fitTop, makeCutaway, stageObj } from "./view3d";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { SSAOPass } from "three/examples/jsm/postprocessing/SSAOPass.js";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { store, useAppStore, actions, logActivity } from "../model/store";
 import { buildPlan } from "./build";
@@ -22,6 +22,7 @@ import { resolveVisible } from "../sheets/stageView";
 import { bus, EVENTS, type SetDoorsPayload } from "./exportBus";
 import { catalogForItem, catalogByKind } from "../model/catalog";
 import { itemPolygon, pointNearPolygon } from "../model/outline";
+import { wallBody } from "../model/faces";
 
 export function Scene3D() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -35,69 +36,78 @@ export function Scene3D() {
   // the stage view (set_diagram_view / Sheets) the 3D can follow; the model is never changed
   const stageView = useDiagramView(activeProjectId);
   const [followStage, setFollowStage] = useState(true);
-  const planRef = useRef<THREE.Object3D | null>(null);
+  const [cutaway, setCutaway] = useState(true);
+  const sectionEnabled = useRef(cutaway);
+  const fitRef = useRef<() => void>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const dirty = useRef(true);
   const stageRef = useRef<Set<string> | null>(null);
   stageRef.current = stageView && followStage ? new Set(resolveVisible(model, stageView.visible).elements.map((e) => e.id)) : null;
   // a newly composed stage is shown straight away
   useEffect(() => { if (stageView) setFollowStage(true); }, [stageView]);
-  useEffect(() => { if (planRef.current) applyStageVisibility(planRef.current, stageRef.current); });
+  useEffect(() => {
+    sectionEnabled.current = cutaway;
+    if (sceneRef.current) applyStageVisibility(sceneRef.current, stageRef.current);
+    dirty.current = true;
+  }, [stageView, followStage, cutaway]);
 
   // build / rebuild scene content when the model changes
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.95;
+    renderer.toneMappingExposure = 0.86;
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#24282c");
-    scene.fog = new THREE.Fog("#24282c", 45, 120);
+    scene.background = new THREE.Color("#f4f7f9");
+    sceneRef.current = scene;
 
     // ---- image-based lighting: soft indoor bounce for glass / metal / gloss ----
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    const roomEnvironment = new RoomEnvironment();
+    const envRT = pmrem.fromScene(roomEnvironment, 0.04);
+    roomEnvironment.dispose();
     scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.3;
+    scene.environmentIntensity = 0.38;
 
-    // ---- lighting: soft sky + warm sun ----
-    const hemi = new THREE.HemisphereLight("#e8f0fa", "#5a5044", 0.5);
-    scene.add(hemi);
-    const sun = new THREE.DirectionalLight("#fff2dd", 2.1);
-    sun.position.set(10, 14, 6);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -12;
-    sun.shadow.camera.right = 12;
-    sun.shadow.camera.top = 12;
-    sun.shadow.camera.bottom = -12;
-    sun.shadow.bias = -0.0004;
-    scene.add(sun);
-    const fill = new THREE.DirectionalLight("#cfe0ff", 0.5);
-    fill.position.set(-8, 10, -6);
-    scene.add(fill);
-
-    // ---- content ----
     const { group, bounds } = buildPlan(model, presentation);
     scene.add(group);
-    const center = bounds.getCenter(new THREE.Vector3());
-    const size = bounds.getSize(new THREE.Vector3());
-    const radius = Math.max(size.x, size.z, 4);
-
     for (const it of model.items) {
       const fg = buildFixture(model, it);
       if (!fg) continue;
       nameMeshes(fg, it.id);
       group.add(fg);
+      bounds.expandByObject(fg);
     }
-    planRef.current = group;
-    applyStageVisibility(group, stageRef.current);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const size = bounds.getSize(new THREE.Vector3());
+    const radius = Math.max(size.length() / 2, 1);
+    const section = makeCutaway(group, model.walls);
+    scene.add(section.sections);
+    applyStageVisibility(scene, stageRef.current);
+
+    // Fit the shadow frustum to the project, wherever its survey origin is.
+    const sun = new THREE.DirectionalLight("#fff1de", 2.05);
+    sun.target.position.copy(center);
+    sun.position.copy(center).addScaledVector(new THREE.Vector3(0.65, 1.95, 0.72), radius * 2);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    const reach = radius * 1.25;
+    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: radius * 6 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.bias = -0.00015;
+    sun.shadow.normalBias = 0.002;
+    sun.shadow.radius = 6;
+    const fill = new THREE.DirectionalLight("#d6e8ff", 0.54);
+    fill.position.set(-8, 7, -5);
+    scene.add(sun, sun.target, fill, new THREE.HemisphereLight("#f3f7ff", "#d5c6ad", 0.46));
 
     // ---- hinged doors: collect the leaf pivots so they can be opened / closed ----
     interface DoorRec {
@@ -141,63 +151,91 @@ export function Scene3D() {
     const offDoors = bus.on(EVENTS.SET_DOORS, (p) => setDoors(p as SetDoorsPayload));
 
     // ---- camera + controls ----
-    const cam = new THREE.PerspectiveCamera(50, mount.clientWidth / mount.clientHeight, 0.1, 150);
-
-    // ---- post: screen-space ambient occlusion for contact shading ----
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, cam));
-    const ssao = new SSAOPass(scene, cam, mount.clientWidth, mount.clientHeight);
-    ssao.kernelRadius = 0.2;
-    ssao.minDistance = 0.03; // below a rug's thickness, so flat-on-flat surfaces do not self-occlude
-    ssao.maxDistance = 0.08;
-    composer.addPass(ssao);
-    composer.addPass(new OutputPass());
-
-    const controls = new OrbitControls(cam, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.maxPolarAngle = Math.PI / 2 - 0.02;
-    controls.target.set(center.x, 0.8, center.z);
-
-    /** Where the walker is standing. Only WASD moves it; looking around never does. */
+    const far = Math.max(150, radius * 100);
+    const perspective = new THREE.PerspectiveCamera(32, 1, 0.04, far);
+    const top = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, far);
+    let cam: THREE.OrthographicCamera | THREE.PerspectiveCamera = perspective;
+    let controls: OrbitControls;
     const walkPos = new THREE.Vector3();
+    const keys = new Set<string>();
+    const clearKeys = () => keys.clear();
+    let autoFit = true;
 
-    const applyCamera = (mode: string) => {
-      // a portrait viewport (a phone) has a narrow horizontal field of view: stand further
-      // back so the whole plan still fits across the screen
-      const back = Math.max(1, 1 / Math.max(0.1, mount.clientWidth / Math.max(1, mount.clientHeight)));
-      if (mode === "top") {
-        cam.up.set(0, 0, -1); // north up, east right — matches the 2D editor exactly
-        cam.position.set(center.x, radius * 1.6 * back, center.z + 0.01);
-        controls.target.set(center.x, 0, center.z);
-        controls.maxPolarAngle = 0.15;
-        controls.minDistance = 2;
-        controls.maxDistance = 60;
-      } else if (mode === "walk") {
-        cam.up.set(0, 1, 0);
-        cam.position.set(center.x, 1.6, center.z + radius * 0.15); // inside the plan, facing north
-        controls.target.set(center.x, 1.5, center.z - 2);
-        walkPos.copy(cam.position);
-        controls.maxPolarAngle = Math.PI / 2 - 0.05;
-        controls.minDistance = 0.1;
-        controls.maxDistance = 4;
-      } else {
-        cam.up.set(0, 1, 0);
-        cam.position.set(center.x + radius * 0.9 * back, radius * 0.85 * back, center.z + radius * 1.1 * back);
-        controls.target.set(center.x, 0.8, center.z);
-        controls.maxPolarAngle = Math.PI / 2 - 0.02;
-        controls.minDistance = 1;
-        controls.maxDistance = 80;
-      }
-      controls.update();
+    // Antialias the offscreen colour buffer, where the geometry is actually drawn.
+    const composer = new EffectComposer(renderer);
+    composer.renderTarget1.samples = composer.renderTarget2.samples = 4;
+    const renderPass = new RenderPass(scene, cam);
+    composer.addPass(renderPass);
+    const ao = new GTAOPass(scene, cam, mount.clientWidth, mount.clientHeight);
+    ao.updateGtaoMaterial({ radius: 0.24, thickness: 0.38, samples: 12, scale: 1.35 });
+    ao.updatePdMaterial({ radius: 6, samples: 12 });
+    ao.blendIntensity = 0.9;
+    composer.addPass(ao);
+    const output = new OutputPass();
+    composer.addPass(output);
+    const direction = new THREE.Vector3();
+    const render = () => {
+      const cut = cameraRef.current === "orbit" && sectionEnabled.current;
+      section.update(cut ? direction.subVectors(cam.position, controls.target).normalize() : null);
+      composer.render();
+      dirty.current = false;
     };
-    applyCamera(cameraRef.current);
+    const applyCamera = (mode: string) => {
+      clearKeys();
+      autoFit = true;
+      cameraRef.current = mode;
+      const aspect = Math.max(1, mount.clientWidth) / Math.max(1, mount.clientHeight);
+      controls?.dispose();
+      let target: THREE.Vector3;
+      if (mode === "top") {
+        cam = top;
+        target = fitTop(top, bounds, aspect);
+      } else {
+        cam = perspective;
+        cam.fov = mode === "walk" ? 76 : 32;
+        cam.aspect = aspect;
+        cam.updateProjectionMatrix();
+        if (mode === "walk") {
+          walkStart();
+          cam.position.copy(walkPos);
+          target = walkPos.clone().add(new THREE.Vector3(0, -0.55, -2));
+        } else {
+          target = fitOrbit(cam, bounds, aspect);
+        }
+      }
+      renderPass.camera = ao.camera = cam;
+      ao.gtaoMaterial.defines.PERSPECTIVE_CAMERA = cam === top ? 0 : 1;
+      ao.gtaoMaterial.needsUpdate = true;
+      // OrbitControls caches the up axis at construction. Recreate it on view
+      // changes so a top pan cannot tilt the plan or leak damping into walk.
+      controls = new OrbitControls(cam, renderer.domElement);
+      controls.target.copy(target);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.13;
+      controls.maxPolarAngle = mode === "walk" ? Math.PI - 0.05 : Math.PI / 2 - 0.02;
+      controls.minDistance = 0.1;
+      controls.maxDistance = far / 2;
+      controls.enableRotate = mode !== "top";
+      controls.enableZoom = controls.enablePan = mode !== "walk";
+      if (mode === "top") {
+        controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+        controls.touches.ONE = THREE.TOUCH.PAN;
+      }
+      controls.addEventListener("change", () => { dirty.current = true; });
+      controls.addEventListener("start", () => { autoFit = false; });
+      controls.update();
+      dirty.current = true;
+    };
+    fitRef.current = () => applyCamera(cameraRef.current);
 
     // ---- WASD walk ----
-    const keys = new Set<string>();
     const onKey = (e: KeyboardEvent, down: boolean) => {
-      if (["w", "a", "s", "d", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
-        keys[down ? "add" : "delete"](e.key.length === 1 ? e.key.toLowerCase() : e.key);
+      if (cameraRef.current !== "walk") return;
+      if (down && (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.matches("input, textarea, select"))))) return;
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (["w", "a", "s", "d", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
+        keys[down ? "add" : "delete"](key);
         if (down) e.preventDefault();
       }
     };
@@ -205,6 +243,7 @@ export function Scene3D() {
     const ku = (e: KeyboardEvent) => onKey(e, false);
     window.addEventListener("keydown", kd);
     window.addEventListener("keyup", ku);
+    window.addEventListener("blur", clearKeys);
 
     // ---- click to place furniture ----
     const ray = new THREE.Raycaster();
@@ -221,14 +260,15 @@ export function Scene3D() {
     const onDown = (e: MouseEvent) => {
       downAt = { x: e.clientX, y: e.clientY };
     };
+    const doorHit = () => ray.intersectObjects(doorMeshes, false).find(hit => hit.object.visible);
     const onClick = (e: MouseEvent) => {
       if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 5) return;
       const kind = store.getState().editor.drawMode === "place" ? store.getState().editor.placingKind : null;
       ray.setFromCamera(ndcOf(e), cam);
       if (!kind) {
         // no placement in progress: a click on a leaf swings that door open / shut
-        const hits = ray.intersectObjects(doorMeshes, false);
-        const rec = hits.length > 0 ? doorRecFor(hits[0].object) : null;
+        const hit = doorHit();
+        const rec = hit ? doorRecFor(hit.object) : null;
         if (rec) {
           rec.target = rec.target > 0.5 ? 0 : 1;
           logActivity("human", "door", `Door ${rec.hinge.userData.doorId} ${rec.target > 0.5 ? "opened" : "closed"}.`, true);
@@ -245,7 +285,7 @@ export function Scene3D() {
     const onMove = (e: MouseEvent) => {
       if (store.getState().editor.drawMode === "place") return;
       ray.setFromCamera(ndcOf(e), cam);
-      renderer.domElement.style.cursor = ray.intersectObjects(doorMeshes, false).length > 0 ? "pointer" : "";
+      renderer.domElement.style.cursor = doorHit() ? "pointer" : "";
     };
     renderer.domElement.addEventListener("mousedown", onDown);
     renderer.domElement.addEventListener("click", onClick);
@@ -253,7 +293,7 @@ export function Scene3D() {
 
     // ---- exports ----
     const offObj = bus.on(EVENTS.EXPORT_OBJ, () => {
-      const blob = new Blob([new OBJExporter().parse(group)], { type: "text/plain" });
+      const blob = new Blob([stageObj(group)], { type: "text/plain" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `${model.name.replace(/\s+/g, "-").toLowerCase()}.obj`;
@@ -261,7 +301,7 @@ export function Scene3D() {
       URL.revokeObjectURL(a.href);
     });
     const offPng = bus.on(EVENTS.EXPORT_PNG, () => {
-      composer.render();
+      render();
       const a = document.createElement("a");
       a.href = renderer.domElement.toDataURL("image/png");
       a.download = `${model.name.replace(/\s+/g, "-").toLowerCase()}.png`;
@@ -269,12 +309,26 @@ export function Scene3D() {
     });
 
     // ---- resize ----
+    const viewport = new THREE.Vector2();
     const ro = new ResizeObserver(() => {
-      cam.aspect = mount.clientWidth / mount.clientHeight;
+      const w = mount.clientWidth, h = mount.clientHeight;
+      renderer.getSize(viewport);
+      if (!w || !h || (w === viewport.x && h === viewport.y)) return;
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      if (cam === top) {
+        const zoom = top.zoom;
+        const position = top.position.clone();
+        fitTop(top, bounds, w / h);
+        top.zoom = zoom;
+        top.position.copy(position);
+      } else if (autoFit && cameraRef.current === "orbit") {
+        controls.target.copy(fitOrbit(perspective, bounds, w / h));
+      } else {
+        perspective.aspect = w / h;
+      }
       cam.updateProjectionMatrix();
-      renderer.setSize(mount.clientWidth, mount.clientHeight);
-      composer.setSize(mount.clientWidth, mount.clientHeight);
-      ssao.setSize(mount.clientWidth, mount.clientHeight);
+      dirty.current = true;
     });
     ro.observe(mount);
 
@@ -295,13 +349,14 @@ export function Scene3D() {
       const dx = w.bx - w.ax;
       const dy = w.by - w.ay;
       const len = Math.hypot(dx, dy) || 1;
+      const body = wallBody(w);
       return {
-        ax: w.ax,
-        ay: w.ay,
+        ax: w.ax - body.z * dy / len,
+        ay: w.ay + body.z * dx / len,
         ux: dx / len,
         uy: dy / len,
         len,
-        half: w.thickness / 2,
+        half: body.depth / 2,
         gaps: model.openings
           .filter((o) => o.wallId === w.id && o.kind === "door")
           .map((o) => ({ s: o.t * len - o.width / 2, e: o.t * len + o.width / 2, id: o.id })),
@@ -346,6 +401,22 @@ export function Scene3D() {
       return false;
     };
 
+    // Start clear of partitions and fittings. Prefer a long sight line into a
+    // room over the centre of the whole building, which can be inside a wall.
+    function walkStart() {
+      walkPos.set(center.x, 1.6, center.z);
+      const rooms = [...model.rooms].sort((a, b) => b.w * b.h - a.w * a.h);
+      for (const room of rooms) {
+        for (const y of [0.8, 0.65, 0.5, 0.35, 0.2]) for (const x of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+          const px = room.x + x * room.w, pz = room.y + y * room.h;
+          if (!blocked(px, pz)) {
+            walkPos.set(px, 1.6, pz);
+            return;
+          }
+        }
+      }
+    }
+    applyCamera(cameraRef.current);
     const look = new THREE.Vector3();
 
     // ---- loop ----
@@ -357,7 +428,7 @@ export function Scene3D() {
       raf = requestAnimationFrame(animate);
       const dt = clock.getDelta();
       if (cameraRef.current === "walk" && keys.size > 0) {
-        const speed = 2.2 * dt;
+        const speed = 2.2 * Math.min(dt, 0.1);
         cam.getWorldDirection(fwd);
         fwd.y = 0;
         fwd.normalize();
@@ -378,6 +449,7 @@ export function Scene3D() {
             else { dx = 0; dz = 0; } // cornered
           }
           if (dx !== 0 || dz !== 0) {
+            dirty.current = true;
             walkPos.x += dx;
             walkPos.z += dz;
             controls.target.x += dx;
@@ -391,6 +463,7 @@ export function Scene3D() {
         if (Math.abs(d.target - d.current) > 0.001) {
           d.current += (d.target - d.current) * Math.min(1, dt * 7);
           d.hinge.rotation.y = d.current * d.swing;
+          dirty.current = true;
         }
       }
       controls.update();
@@ -409,9 +482,9 @@ export function Scene3D() {
         cam.position.copy(walkPos);
         controls.target.copy(walkPos).addScaledVector(back, -2);
       }
-      composer.render();
+      if (dirty.current) render();
     };
-    animate();
+    raf = requestAnimationFrame(animate);
 
     // react to camera mode changes without rebuilding
     const unsub = store.subscribe((s, prev) => {
@@ -429,16 +502,26 @@ export function Scene3D() {
       pmrem.dispose();
       window.removeEventListener("keydown", kd);
       window.removeEventListener("keyup", ku);
+      window.removeEventListener("blur", clearKeys);
       renderer.domElement.removeEventListener("mousedown", onDown);
       renderer.domElement.removeEventListener("click", onClick);
       renderer.domElement.removeEventListener("mousemove", onMove);
       controls.dispose();
+      sceneRef.current = null;
+      fitRef.current = null;
+      sun.shadow.dispose();
+      ao.dispose();
+      output.dispose();
       composer.dispose();
       renderer.dispose();
       mount.removeChild(renderer.domElement);
       scene.traverse((o) => {
-        if (o instanceof THREE.Mesh) {
+        if (o instanceof THREE.Mesh || o instanceof THREE.Line) {
           o.geometry.dispose();
+          for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+            m.map?.dispose();
+            m.dispose();
+          }
         }
       });
     };
@@ -455,6 +538,19 @@ export function Scene3D() {
           Click on the floor to place: <strong>{catalogByKind(placingKind)?.label ?? placingKind}</strong> — Esc to cancel
         </div>
       )}
+      <div className="scene-controls" role="group" aria-label="3D view controls">
+        {camera === "orbit" && model.walls.length > 1 && (
+          <button aria-pressed={cutaway} onClick={() => setCutaway(!cutaway)}
+            title="Lower the nearest exterior walls in this view. OBJ keeps full wall heights.">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 13V6l8-4 8 4v7l-8 4-8-4Zm8 4v-3m-8-4 8 4 8-4M10 2v7" /></svg>
+            Cutaway
+          </button>
+        )}
+        <button onClick={() => fitRef.current?.()} title="Reset camera and zoom">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4" /></svg>
+          Reset view
+        </button>
+      </div>
       {stageView && (
         <div className="stage-toggle" role="group" aria-label="3D stage visibility">
           <span>Stage: <strong>{stageView.label}</strong></span>
@@ -463,7 +559,7 @@ export function Scene3D() {
         </div>
       )}
       <div className="camera-hint">
-        {camera === "walk" ? "WASD / arrows to walk · drag to look · click a door to open it" : camera === "top" ? "Top view · drag to pan · click a door to open it" : `Drag to orbit · ${coarse ? "pinch" : "scroll"} to zoom · ${coarse ? "tap" : "click"} a door to open it`}
+        {camera === "walk" ? "WASD / arrows to walk · drag to look · click a door to open it" : camera === "top" ? "Top view · drag to pan · scroll or pinch to zoom" : `Drag to orbit · ${coarse ? "pinch" : "scroll"} to zoom · ${coarse ? "tap" : "click"} a door to open it`}
       </div>
     </div>
   );

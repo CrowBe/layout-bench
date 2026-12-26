@@ -14,7 +14,7 @@
 
 import type { BuildUpLayer, LayerKind, Quantity, Room, ValueStatus, Wall, WallSide, WallSideName } from "./types";
 import { catalogByKind } from "./catalog";
-import { quantize, segLen, type Pt } from "./geometry";
+import { pointSegDist, quantize, segLen, type Pt } from "./geometry";
 import { itemPolygon } from "./outline";
 
 export const VALUE_STATUSES: ValueStatus[] = ["site-confirmed", "measured", "published", "proposed", "estimated"];
@@ -89,11 +89,20 @@ export function sideNormal(wall: Wall, side: WallSideName): Pt {
   return side === "left" ? { x: dy, y: -dx } : { x: -dy, y: dx };
 }
 
-/** The label of the room a wall side faces: the room holding a point 100 mm off the wall's midpoint. */
-export function roomOnSide(wall: Wall, side: WallSideName, rooms: Room[]): string | null {
+/** Probe beyond the wall body, including thick party walls and offset reference lines.
+ * This is a room lookup only. It never supplies a missing face measurement. */
+export function adjacentRoom(wall: Wall, side: WallSideName, rooms: Room[]): Room | undefined {
   const n = sideNormal(wall, side);
-  const p = { x: (wall.ax + wall.bx) / 2 + n.x * 0.1, y: (wall.ay + wall.by) / 2 + n.y * 0.1 };
-  return rooms.find((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h)?.label ?? null;
+  const body = wallBody(wall);
+  const reach = body.depth / 2 + (side === "right" ? body.z : -body.z);
+  const distance = Math.max(0.1, reach + 0.01);
+  const x = (wall.ax + wall.bx) / 2 + n.x * distance;
+  const y = (wall.ay + wall.by) / 2 + n.y * distance;
+  return rooms.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+}
+
+export function roomOnSide(wall: Wall, side: WallSideName, rooms: Room[]): string | null {
+  return adjacentRoom(wall, side, rooms)?.label ?? null;
 }
 
 /** Signed distance of a point from the drawn line, positive toward the side. */
@@ -235,4 +244,28 @@ export function liningSlabs(wall: Wall): { side: WallSideName; layer: BuildUpLay
     });
   }
   return out;
+}
+
+/** Draw connected wall ends through to the outside of the return. Respect its
+ * asymmetric body and leave collinear continuations at their shared endpoint.
+ * These are display extensions only. Opening distances stay relative to A/B. */
+export function jointExtensions(wall: Wall, walls: Wall[], bodyOf = wallBody): [number, number] {
+  const len = segLen(wall.ax, wall.ay, wall.bx, wall.by) || 1;
+  const dx = (wall.bx - wall.ax) / len, dy = (wall.by - wall.ay) / len;
+  const end = (p: Pt, direction: number) => {
+    let reach = 0;
+    for (const other of walls) {
+      if (other.id === wall.id) continue;
+      if (pointSegDist(p, { x: other.ax, y: other.ay }, { x: other.bx, y: other.by }) >= 0.09) continue;
+      const n = sideNormal(other, "right");
+      const cross = (dx * n.x + dy * n.y) * direction;
+      if (Math.abs(cross) < 1e-6) continue;
+      const body = bodyOf(other);
+      const shift = body.z - offsetFromLine(other, "right", p);
+      // For oblique corners keep the projected extension bounded, even near parallel.
+      reach = Math.max(reach, (body.depth / 2 + Math.sign(cross) * shift) * Math.abs(cross));
+    }
+    return reach;
+  };
+  return [end({ x: wall.ax, y: wall.ay }, -1), end({ x: wall.bx, y: wall.by }, 1)];
 }

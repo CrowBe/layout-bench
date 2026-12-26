@@ -6,6 +6,7 @@
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { catalogByKind, type CatalogEntry } from "../model/catalog";
 import { centroid, isConvex, kindPolygon } from "../model/outline";
 
@@ -648,7 +649,8 @@ export function loftGeometry(sections: LoftSection[]): THREE.BufferGeometry {
 const CUSTOM_PARTS = new Map<string, PartSpec[]>();
 
 export function defineCustomKind(kind: string, parts: PartSpec[]): void {
-  CUSTOM_PARTS.set(kind, parts);
+  if (parts.length) CUSTOM_PARTS.set(kind, structuredClone(parts));
+  else CUSTOM_PARTS.delete(kind);
 }
 
 export function resetCustomKinds(): void {
@@ -677,9 +679,10 @@ export function applyStopgapVisual(mesh: THREE.Mesh, creaseAngle = 1): void {
 function buildCustom(parts: PartSpec[], fallbackColor: string): THREE.Group {
   const g = new THREE.Group();
   for (const p of parts) {
-    const w = Math.max(0.01, p.w ?? 0.3);
-    const h = Math.max(0.01, p.h ?? 0.3);
-    const d = Math.max(0.01, p.d ?? 0.3);
+    // Preserve thin glass, rubber blocks and fittings down to the model's 0.1 mm grid.
+    const w = Math.max(0.0001, p.w ?? 0.3);
+    const h = Math.max(0.0001, p.h ?? 0.3);
+    const d = Math.max(0.0001, p.d ?? 0.3);
     const m = mat(p.color ?? fallbackColor, p.roughness ?? 0.7, p.metalness ?? 0);
     if (p.opacity !== undefined && p.opacity < 1) {
       m.transparent = true;
@@ -691,7 +694,7 @@ function buildCustom(parts: PartSpec[], fallbackColor: string): THREE.Group {
       mesh = new THREE.Mesh(loftGeometry(p.sections), m);
       mesh.position.set(p.x ?? 0, p.y ?? 0, p.z ?? 0);
       mesh.rotation.y = ((p.rotation ?? 0) * Math.PI) / 180;
-      mesh.castShadow = true;
+      mesh.castShadow = !m.transparent;
       mesh.receiveShadow = true;
       if (p.stopgap) applyStopgapVisual(mesh, 40);
       g.add(mesh);
@@ -708,7 +711,7 @@ function buildCustom(parts: PartSpec[], fallbackColor: string): THREE.Group {
     }
     mesh.position.set(p.x ?? 0, (p.y ?? 0) + h / 2, p.z ?? 0);
     mesh.rotation.y = ((p.rotation ?? 0) * Math.PI) / 180;
-    mesh.castShadow = true;
+    mesh.castShadow = !m.transparent;
     mesh.receiveShadow = true;
     if (p.stopgap) applyStopgapVisual(mesh);
     g.add(mesh);
@@ -755,7 +758,8 @@ function outlinePiece(poly: { x: number; y: number }[], h: number, color: string
     const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
     geo.rotateX(Math.PI / 2); // shape (x, y) → (x, z); extrusion runs downward from 0
     geo.translate(0, y0 + height, 0);
-    const mesh = new THREE.Mesh(geo, m);
+    // Smooth the facets of curved sides without rounding over the rim or changing the outline.
+    const mesh = new THREE.Mesh(toCreasedNormals(geo, Math.PI / 6), m);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     g.add(mesh);

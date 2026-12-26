@@ -22,7 +22,7 @@
  */
 
 import type { Opening, PlanModel, Quantity, Room, TileFloorReference, TileOrientation, TileReferenceFace, ValueStatus, Wall, WallSideName, WallTiling } from "./types";
-import { VALUE_STATUSES, input, known, offsetFromLine, resolveFace, sideNormal, weakest, type FaceInput } from "./faces";
+import { VALUE_STATUSES, adjacentRoom, input, known, offsetFromLine, resolveFace, sideNormal, weakest, type FaceInput } from "./faces";
 import { DEFAULT_DATUM, finishedLevel, floorLevels, levelOfKind } from "./floor";
 import { pointSegDist, quantize, segLen, type Pt } from "./geometry";
 
@@ -152,9 +152,7 @@ function openingSpanOf(wall: Wall, o: Opening): [number, number] {
 
 /** The room whose interior lies just off this side of the wall. */
 export function roomBeside(model: PlanModel, wall: Wall, side: WallSideName): Room | undefined {
-  const n = sideNormal(wall, side);
-  const p = { x: (wall.ax + wall.bx) / 2 + n.x * 0.1, y: (wall.ay + wall.by) / 2 + n.y * 0.1 };
-  return model.rooms.find((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
+  return adjacentRoom(wall, side, model.rooms);
 }
 
 /** Where the run ends at one end of the wall: the reference face of the return wall there. */

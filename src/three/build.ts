@@ -13,7 +13,7 @@ import { finishedLevel, floorFill, floorLayerLabel, floorLevels } from "../model
 import { floorTileLayout } from "../model/floorTiling";
 import { tilingLayout } from "../model/tiling";
 import type { Item, LayerKind, Opening, PlanModel, Room, ValueStatus, Wall, WallSideName } from "../model/types";
-import { liningSlabs, resolveFace, sideNormal, wallBody, VALUE_STATUSES } from "../model/faces";
+import { jointExtensions, liningSlabs, resolveFace, sideNormal, wallBody, VALUE_STATUSES } from "../model/faces";
 import { roughIn } from "../model/fixtures";
 import { catalogForItem, catalogByKind } from "../model/catalog";
 import { formatMm, segLen } from "../model/geometry";
@@ -21,12 +21,12 @@ import { openingSpan } from "../model/issues";
 import { outletPosition, wasteProduct } from "../model/wasteProduct";
 
 export const wallMaterial = new THREE.MeshStandardMaterial({
-  color: "#f2ede4",
+  color: "#f1f0eb",
   roughness: 0.93,
   metalness: 0.0,
 });
 export const wallTopMaterial = new THREE.MeshStandardMaterial({
-  color: "#d9d2c5",
+  color: "#394951",
   roughness: 0.9,
 });
 export const glassMaterial = new THREE.MeshPhysicalMaterial({
@@ -34,10 +34,11 @@ export const glassMaterial = new THREE.MeshPhysicalMaterial({
   roughness: 0.05,
   metalness: 0,
   transparent: true,
-  opacity: 0.28,
+  opacity: 0.46,
+  depthWrite: false,
   side: THREE.DoubleSide,
 });
-export const frameMaterial = new THREE.MeshStandardMaterial({ color: "#6b5d4f", roughness: 0.6 });
+export const frameMaterial = new THREE.MeshStandardMaterial({ color: "#677783", roughness: 0.6 });
 
 export const doorLeafMaterial = new THREE.MeshStandardMaterial({ color: "#e5ddd0", roughness: 0.5 });
 export const doorPanelMaterial = new THREE.MeshStandardMaterial({ color: "#d8cfc0", roughness: 0.55 });
@@ -86,8 +87,11 @@ function floorTexture(kind: string): THREE.CanvasTexture | null {
   c.height = S;
   const x = c.getContext("2d");
   if (!x) return null;
+  // Stable grain across rebuilds, snapshots and project reloads.
+  let seed = 173;
+  const random = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
   const jitter = (base: string, amt: number) => {
-    const n = Math.round((Math.random() - 0.5) * amt);
+    const n = Math.round((random() - 0.5) * amt);
     const r = parseInt(base.slice(1, 3), 16) + n;
     const g = parseInt(base.slice(3, 5), 16) + n;
     const b = parseInt(base.slice(5, 7), 16) + n;
@@ -100,9 +104,9 @@ function floorTexture(kind: string): THREE.CanvasTexture | null {
     const rows = 8;
     const rh = S / rows;
     for (let i = 0; i < rows; i++) {
-      let px = -Math.random() * 180;
+      let px = -random() * 180;
       while (px < S) {
-        const pw = 130 + Math.random() * 190;
+        const pw = 130 + random() * 190;
         x.fillStyle = jitter("#c39a67", 26);
         x.fillRect(px, i * rh, pw, rh - 1.5);
         x.strokeStyle = "rgba(90,63,36,0.32)";
@@ -111,7 +115,7 @@ function floorTexture(kind: string): THREE.CanvasTexture | null {
         for (let gi = 0; gi < 5; gi++) {
           x.strokeStyle = "rgba(120,88,52,0.16)";
           x.lineWidth = 1;
-          const gy = i * rh + 4 + Math.random() * (rh - 10);
+          const gy = i * rh + 4 + random() * (rh - 10);
           x.beginPath();
           x.moveTo(px + 4, gy);
           x.bezierCurveTo(px + pw * 0.3, gy + 3, px + pw * 0.7, gy - 3, px + pw - 4, gy);
@@ -135,18 +139,18 @@ function floorTexture(kind: string): THREE.CanvasTexture | null {
     x.fillStyle = "#a9b39e";
     x.fillRect(0, 0, S, S);
     for (let i = 0; i < 26000; i++) {
-      const w = Math.random() > 0.5 ? "255,255,255" : "0,0,0";
-      x.fillStyle = "rgba(" + w + "," + Math.random() * 0.08 + ")";
-      x.fillRect(Math.random() * S, Math.random() * S, 2, 2);
+      const w = random() > 0.5 ? "255,255,255" : "0,0,0";
+      x.fillStyle = "rgba(" + w + "," + random() * 0.08 + ")";
+      x.fillRect(random() * S, random() * S, 2, 2);
     }
   } else {
     x.fillStyle = "#a5a5a0";
     x.fillRect(0, 0, S, S);
     for (let i = 0; i < 220; i++) {
-      const w = Math.random() > 0.5 ? "255,255,255" : "0,0,0";
+      const w = random() > 0.5 ? "255,255,255" : "0,0,0";
       x.fillStyle = "rgba(" + w + ",0.05)";
       x.beginPath();
-      x.arc(Math.random() * S, Math.random() * S, 6 + Math.random() * 34, 0, Math.PI * 2);
+      x.arc(random() * S, random() * S, 6 + random() * 34, 0, Math.PI * 2);
       x.fill();
     }
   }
@@ -167,41 +171,6 @@ const FLOOR_COLORS: Record<string, string> = {
   carpet: "#a9b39e",
   concrete: "#a5a5a0",
 };
-
-/** Endpoints that touch another wall get extended by half the partner thickness → clean joints. */
-function jointExtensions(wall: Wall, walls: Wall[]): [number, number] {
-  const a = { x: wall.ax, y: wall.ay };
-  const b = { x: wall.bx, y: wall.by };
-  let extA = 0;
-  let extB = 0;
-  for (const o of walls) {
-    if (o.id === wall.id) continue;
-    // the partner's farthest body face from its line: thickness/2 unless recorded faces shift it (#4)
-    const body = wallBody(o);
-    const reach = Math.abs(body.z) + body.depth / 2;
-    const ends = [
-      { x: o.ax, y: o.ay },
-      { x: o.bx, y: o.by },
-    ];
-    for (const e of ends) {
-      // extend just up to the partner's OUTER face — extending further pokes past the corner (X artifact)
-      if (Math.hypot(e.x - a.x, e.y - a.y) < 0.09) extA = Math.max(extA, reach);
-      if (Math.hypot(e.x - b.x, e.y - b.y) < 0.09) extB = Math.max(extB, reach);
-    }
-    // T-junction: our endpoint lands mid-span of the partner
-    const pSeg = (p: { x: number; y: number }) => {
-      const dx = o.bx - o.ax;
-      const dy = o.by - o.ay;
-      const l2 = dx * dx + dy * dy;
-      if (l2 === 0) return Infinity;
-      const t = Math.max(0, Math.min(1, ((p.x - o.ax) * dx + (p.y - o.ay) * dy) / l2));
-      return Math.hypot(p.x - (o.ax + t * dx), p.y - (o.ay + t * dy));
-    };
-    if (pSeg(a) < 0.09) extA = Math.max(extA, reach);
-    if (pSeg(b) < 0.09) extB = Math.max(extB, reach);
-  }
-  return [extA, extB];
-}
 
 /**
  * Name every still-unnamed mesh under `root`. Meshes are named `<entity id>` or
@@ -282,6 +251,7 @@ function box(
 /** Build one wall with its openings as solid segments + lintels + sills + glass. */
 function buildWall(wall: Wall, openings: Opening[], walls: Wall[], curtained: Set<string>, presentation: "planning" | "styled", base = 0, foot?: WallFoot): THREE.Group {
   const g = new THREE.Group();
+  g.userData.wallId = wall.id;
   if (base < 0 && foot) g.userData.foot = foot;
   const len = segLen(wall.ax, wall.ay, wall.bx, wall.by);
   const [extA, extB] = jointExtensions(wall, walls);
@@ -301,10 +271,18 @@ function buildWall(wall: Wall, openings: Opening[], walls: Wall[], curtained: Se
   // full-height segments between openings (in extended coords: opening t is relative to original len)
   const toX = (t: number) => extA + t * len;
   let cursor = 0;
-  const addSeg = (x0: number, x1: number, y0: number, y1: number, mat = wallMaterial) => {
+  const addSeg = (x0: number, x1: number, y0: number, y1: number) => {
     if (x1 - x0 < 0.005 || y1 - y0 < 0.005) return;
     // local coords: group origin is the CENTER of the extended wall
-    g.add(box(x1 - x0, y1 - y0, body.depth, mat, (x0 + x1) / 2 - total / 2, (y0 + y1) / 2, body.z, 0));
+    const segment = box(x1 - x0, y1 - y0, body.depth, wallMaterial, (x0 + x1) / 2 - total / 2, (y0 + y1) / 2, body.z, 0);
+    // Colour the actual top face. A raised cap would enlarge the wall in OBJ and hide
+    // full-height openings. BoxGeometry's +Y group is the third face.
+    if (y1 === wall.height) {
+      segment.geometry.groups.forEach((face, i) => { face.materialIndex = i === 2 ? 1 : 0; });
+      segment.material = [wallMaterial, wallTopMaterial];
+    }
+    segment.userData.wallSegment = true;
+    g.add(segment);
     // skirting board wherever the wall meets the floor
     if (presentation === "styled" && y0 < 0.001 && y1 > SKIRTING_H) {
       g.add(named(
@@ -321,13 +299,13 @@ function buildWall(wall: Wall, openings: Opening[], walls: Wall[], curtained: Se
    */
   const addLeaf = (hingeX: number, dir: 1 | -1, leafW: number, height: number, id: string, left: boolean) => {
     const hinge = new THREE.Group();
-    hinge.position.set(hingeX - total / 2, 0, 0);
+    hinge.position.set(hingeX - total / 2, 0, body.z);
     hinge.userData = { doorHinge: true, doorId: id, swing: dir * (left ? 1 : -1) * DOOR_SWING };
-    const h = height - 0.03;
+    const h = height;
     const cx = (dir * leafW) / 2;
     hinge.add(box(leafW, h, 0.045, doorLeafMaterial, cx, h / 2, 0, 0));
     // two recessed panels per leaf, on both faces
-    for (const py_ph of [[h * 0.31, h * 0.42], [h * 0.75, h * 0.34]]) {
+    if (leafW > 0.18) for (const py_ph of [[h * 0.31, h * 0.42], [h * 0.75, h * 0.34]]) {
       const py = py_ph[0];
       const ph = py_ph[1];
       hinge.add(box(leafW - 0.18, ph, 0.008, doorPanelMaterial, cx, py, 0.027, 0, false));
@@ -335,7 +313,7 @@ function buildWall(wall: Wall, openings: Opening[], walls: Wall[], curtained: Se
     }
     // lever handle on the free edge, both faces
     const hx = cx + dir * (leafW / 2 - 0.09);
-    for (const z of [0.055, -0.055]) {
+    if (leafW > 0.2 && h > 1.1) for (const z of [0.055, -0.055]) {
       const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 12), handleMaterial);
       knob.rotation.x = Math.PI / 2;
       knob.position.set(hx, 1.05, z);
@@ -368,32 +346,31 @@ function buildWall(wall: Wall, openings: Opening[], walls: Wall[], curtained: Se
     const openingStart = g.children.length;
     // glass pane for windows
     if (o.kind === "window") {
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 - 0.04, o.height - 0.04, 0.02), glassMaterial);
-      glass.position.set((x0 + x1) / 2 - total / 2, o.sill + o.height / 2, 0);
-      g.add(glass);
-      // frame
       const fw = x1 - x0;
       const fh = o.height;
-      const fT = 0.05;
+      const fT = Math.min(0.04, fw / 4, fh / 4);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(fw - 2 * fT, fh - 2 * fT, 0.012), glassMaterial);
+      glass.position.set((x0 + x1) / 2 - total / 2, o.sill + o.height / 2, body.z);
+      g.add(glass);
       const cy = o.sill + fh / 2;
       const cx = (x0 + x1) / 2 - total / 2;
       for (const [bw, bh, px, py] of [
         [fw, fT, cx, o.sill + fT / 2],
         [fw, fT, cx, o.sill + fh - fT / 2],
-        [fT, fh, x0 - total / 2 + fT / 2, cy],
-        [fT, fh, x1 - total / 2 - fT / 2, cy],
+        [fT, fh - 2 * fT, x0 - total / 2 + fT / 2, cy],
+        [fT, fh - 2 * fT, x1 - total / 2 - fT / 2, cy],
       ] as const) {
         // the frame spans exactly the clear opening: jamb to jamb, sill to head
-        g.add(named(box(bw, bh, wall.thickness + 0.02, frameMaterial, px, py, 0, 0, false), `${o.id}:frame`));
+        g.add(named(box(bw, bh, body.depth + 0.02, frameMaterial, px, py, body.z, 0, false), `${o.id}:frame`));
       }
       // stone sill, proud of both faces
-      g.add(box(fw + 0.14, 0.045, wall.thickness + 0.16, sillMaterial, cx, o.sill - 0.022, 0, 0, false));
+      g.add(box(fw + 0.14, 0.045, body.depth + 0.16, sillMaterial, cx, o.sill - 0.0225, body.z, 0, false));
       // curtains, but only where nothing is parked in front of the window
       if (presentation === "styled" && curtained.has(o.id)) {
         const rodY = o.sill + fh + 0.16;
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, fw + 0.44, 10), frameMaterial);
         rod.rotation.z = Math.PI / 2;
-        rod.position.set(cx, rodY, wall.thickness / 2 + 0.11);
+        rod.position.set(cx, rodY, body.z + body.depth / 2 + 0.11);
         g.add(named(rod, `${o.id}:curtain-rod`));
         const top = rodY - 0.05;
         const bottom = 0.06;
@@ -403,32 +380,32 @@ function buildWall(wall: Wall, openings: Opening[], walls: Wall[], curtained: Se
           const outer = cx + edge * (fw / 2 + 0.19);
           for (let k = 0; k < 4; k++) {
             const px2 = outer - edge * k * 0.082;
-            const z = wall.thickness / 2 + (k % 2 === 0 ? 0.075 : 0.135);
+            const z = body.z + body.depth / 2 + (k % 2 === 0 ? 0.075 : 0.135);
             g.add(named(box(0.085, ph, 0.055, curtainMaterial, px2, bottom + ph / 2, z, 0, false), `${o.id}:curtain`));
           }
         }
       }
     } else {
       // hinged leaf (or two, for a double door) — clickable + animatable in Scene3D
-      const clear = x1 - x0 - 0.04;
+      const fT = Math.min(0.03, o.width / 4, o.height / 4);
+      const clear = x1 - x0 - 2 * fT;
+      const leafH = o.height - fT;
       const left = o.side === "left";
-      if (clear > 1.15) {
-        // double door: one leaf per jamb, both swinging to the same side
-        addLeaf(x0 + 0.02, 1, clear / 2, o.height, o.id, left);
-        addLeaf(x1 - 0.02, -1, clear / 2, o.height, o.id, left);
+      if (o.width > 1.2) {
+        addLeaf(x0 + fT, 1, clear / 2, leafH, o.id, left);
+        addLeaf(x1 - fT, -1, clear / 2, leafH, o.id, left);
       } else if (o.hinge === "b") {
-        addLeaf(x1 - 0.02, -1, clear, o.height, o.id, left);
+        addLeaf(x1 - fT, -1, clear, leafH, o.id, left);
       } else {
-        addLeaf(x0 + 0.02, 1, clear, o.height, o.id, left);
+        addLeaf(x0 + fT, 1, clear, leafH, o.id, left);
       }
-      // door frame (two posts + header)
-      const fT = 0.06;
+      // Posts and head fit inside the opening without overlapping the leaf or lintel.
       for (const [bw, bh, px, py] of [
-        [fT, o.height, x0 - total / 2 + fT / 2, o.height / 2],
-        [fT, o.height, x1 - total / 2 - fT / 2, o.height / 2],
-        [x1 - x0, fT, (x0 + x1) / 2 - total / 2, o.height + fT / 2],
+        [fT, leafH, x0 - total / 2 + fT / 2, leafH / 2],
+        [fT, leafH, x1 - total / 2 - fT / 2, leafH / 2],
+        [x1 - x0, fT, (x0 + x1) / 2 - total / 2, o.height - fT / 2],
       ] as const) {
-        g.add(named(box(bw, bh, wall.thickness + 0.02, frameMaterial, px, py, 0, 0, false), `${o.id}:frame`));
+        g.add(named(box(bw, bh, body.depth + 0.02, frameMaterial, px, py, body.z, 0, false), `${o.id}:frame`));
       }
     }
     for (const part of g.children.slice(openingStart)) {
@@ -439,11 +416,6 @@ function buildWall(wall: Wall, openings: Opening[], walls: Wall[], curtained: Se
   }
   addSeg(cursor, total, base, wall.height);
 
-  // wall cap (top band) for a finished dollhouse look
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(total, 0.03, body.depth + 0.02), wallTopMaterial);
-  cap.position.set(0, wall.height + 0.015, body.z);
-  cap.castShadow = true;
-  g.add(cap);
   nameMeshes(g, wall.id);
   staged(g, `wall:${wall.id}`);
 
@@ -458,7 +430,9 @@ function buildWall(wall: Wall, openings: Opening[], walls: Wall[], curtained: Se
     const foot = slab.layer.kind === "board" || slab.layer.kind === "waterproofing" ? base : 0;
     const seg = (x0: number, x1: number, y0: number, y1: number) => {
       if (x1 - x0 < 0.005 || y1 - y0 < 0.005) return;
-      g.add(staged(named(box(x1 - x0, y1 - y0, depth, mat, (x0 + x1) / 2 - total / 2, (y0 + y1) / 2, z, 0, false), `${wall.id}:${slab.side}:${slab.layer.id}`), `wall:${wall.id}:${slab.side}:${slab.layer.id}`));
+      const lining = box(x1 - x0, y1 - y0, depth, mat, (x0 + x1) / 2 - total / 2, (y0 + y1) / 2, z, 0, false);
+      lining.userData.wallSegment = true;
+      g.add(staged(named(lining, `${wall.id}:${slab.side}:${slab.layer.id}`), `wall:${wall.id}:${slab.side}:${slab.layer.id}`));
     };
     let at = extA;
     for (const { o, span } of spans) {
@@ -625,6 +599,7 @@ function buildTiling(model: PlanModel, wall: Wall, side: "left" | "right"): THRE
   const n = sideNormal(wall, side);
   const o = offset + 0.0015;
   const g = new THREE.Group();
+  g.userData.wallId = wall.id;
   g.name = `${wall.id}:tiling:${side}`;
   g.userData.pieces = layout.pieces.length;
   for (const cut of [false, true]) {
@@ -1023,6 +998,7 @@ export function buildPlan(model: PlanModel, presentation: "planning" | "styled" 
     const pendant = buildPendant(r, ceiling);
     nameMeshes(pendant, `${r.id}:pendant`);
     staged(pendant, `room:${r.id}`);
+    pendant.userData.stage = `room:${r.id}`; // includes its point light
     group.add(named(pendant, `${r.id}:pendant`));
   }
 
@@ -1051,16 +1027,20 @@ export function buildPlan(model: PlanModel, presentation: "planning" | "styled" 
 
   // bounds of the CONTENT only (ground would blow up the camera fit)
   const bounds = new THREE.Box3().setFromObject(group);
-  if (model.walls.length === 0) {
+  if (bounds.isEmpty()) {
     bounds.set(new THREE.Vector3(-4, 0, -3), new THREE.Vector3(4, 3, 3));
   }
 
   // ground plane (outside the plan)
   const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(40, 64),
-    new THREE.MeshStandardMaterial({ color: "#565b52", roughness: 1 }),
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.ShadowMaterial({ color: "#324657", opacity: 0.1, depthWrite: false }),
   );
+  ground.userData.backdrop = true;
   ground.rotation.x = -Math.PI / 2;
+  const span = bounds.getSize(new THREE.Vector3()).length() * 8;
+  ground.scale.set(span, span, 1);
+  bounds.getCenter(ground.position);
   // under a stripped floor's drawn slab, so the ground never covers it
   const lowest = Math.min(0, ...model.rooms.map((r) => r.floorBuildUp?.substrateTop?.value ?? 0));
   ground.position.y = Math.min(-0.02, lowest - SUBSTRATE_DRAWN - 0.02);

@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as THREE from "three";
+import { PHASES } from "../scripts/phases";
 import { actions, store } from "../src/model/store";
 import { demoProject } from "../src/model/projects";
-import { resetRuntimeCatalog } from "../src/model/catalog";
+import { catalogByKind, resetRuntimeCatalog } from "../src/model/catalog";
 import { emptyModel, type FloorAssembly, type FloorLayer, type PlanModel } from "../src/model/types";
 import { bathroomKinds } from "../src/model/seed-bathroom";
 import { applyStageVisibility, buildFixture, buildPlan, tagStages } from "../src/three/build";
 import { floorFill } from "../src/model/floor";
 import { catalogue, resolveVisible } from "../src/sheets/stageView";
-import { buildFurniture, defineCustomKind, loftGeometry, type PartSpec } from "../src/three/furniture";
+import { buildFurniture, defineCustomKind, hasCustomKind, loftGeometry, type PartSpec } from "../src/three/furniture";
 
 /** The sample bathroom, its kinds registered, built the way Scene3D builds it. */
 const sample = () => {
@@ -53,6 +54,31 @@ function assertInside(parts: PartSpec[], env: { w: number; d: number; h: number 
 }
 
 beforeEach(() => { resetRuntimeCatalog(); store.setState({ model: emptyModel(), undoStack: [], kinds: [] }); });
+
+describe("custom fixture dimensions", () => {
+  it("stores a single 0.1 mm envelope and reports only genuine rounding", () => {
+    const input = { kind: "a104_cabinet", label: "Vanity", w: 0.45, d: (5245.4 - 4770) / 1000, h: 0.82006, elevation: 0.02443 };
+    const result = actions.defineItemKind(input);
+    expect(result.ok).toBe(true);
+    expect(result.rounded).toEqual(["height 0.82006 m stored as 0.8201 m", "elevation 0.02443 m stored as 0.0244 m"]);
+    const saved = store.getState().kinds[0].entry;
+    expect(saved).toMatchObject({ w: 0.45, d: 0.4754, h: 0.8201, elevation: 0.0244 });
+    expect(catalogByKind(input.kind)).toEqual(saved);
+    for (const w of [Infinity, NaN, 0.00001]) {
+      expect(actions.defineItemKind({ ...input, w }).ok).toBe(false);
+      expect(catalogByKind(input.kind)).toEqual(saved);
+    }
+  });
+
+  it("clears old 3D parts on replacement so a reload keeps the same geometry", () => {
+    const spec = { kind: "replaced_vanity", label: "Vanity", w: 0.45, d: 0.4754, h: 0.82 };
+    expect(actions.defineItemKind({ ...spec, parts: [{ w: 0.2, d: 0.2, h: 0.1 }] }).ok).toBe(true);
+    expect(hasCustomKind(spec.kind)).toBe(true);
+    expect(actions.defineItemKind(spec).ok).toBe(true);
+    expect(hasCustomKind(spec.kind)).toBe(false);
+    expect(store.getState().kinds[0].parts).toBeUndefined();
+  });
+});
 
 describe("sample bathroom in 3D: the finished room over its build-up", () => {
   it("draws the floor down to the slab 120 mm below the current tile, without inventing the unknown split", () => {
@@ -158,6 +184,16 @@ describe("sample bathroom in 3D: the finished room over its build-up", () => {
     expect(wall.userData.foot).toMatchObject({ level: -0.12, status: "estimated", datum: fb.datum });
     expect(wall.userData.foot.source).toMatch(/owner: about 120 mm below/);
     expect(group.getObjectByName("bathroom:floor-tiling")!.userData.provenance.datum).toBe(fb.datum);
+  });
+
+  it("preserves thin fittings and keeps transparent glass from casting an opaque shadow", () => {
+    defineCustomKind("thin_glass", [{ w: 0.56, h: 1.8, d: 0.0065, opacity: 0.22 },
+      { w: 0.015, h: 0.003, d: 0.004 }]);
+    const [glass, block] = meshes(buildFurniture("thin_glass")!);
+    expect(box(glass).getSize(new THREE.Vector3()).z).toBeCloseTo(0.0065, 7);
+    expect(glass.castShadow).toBe(false);
+    expect(box(block).getSize(new THREE.Vector3()).y).toBeCloseTo(0.003, 7);
+    expect(block.castShadow).toBe(true);
   });
 
   it("draws the screen as see-through 10 mm glass with stopgap clips and blocks inside that envelope", () => {
@@ -434,11 +470,10 @@ describe("review round 4: the drains stay visible through the floor tiles", () =
     const room = model.rooms.find((r) => r.id === "bathroom")!;
     const waste = room.drainage!.wastes.find((w) => w.id === "linear_drain")!;
     expect(waste.level).toBeUndefined(); // still unrecorded: nothing here sets a level
-    // the stage pack's layers (stage-shots.mjs): 4. waterproofing, 5. screed and tiles, 6. fit-out
     const visibleIds = (ids: string[]) => new Set(resolveVisible(model, ids).elements.map((e) => e.id));
-    const waterproofing = ["walls", "floor-substrate", "doors", "drainage-wastes", "wall-board", "windows", "floor-waterproofing", "wall-waterproofing"];
-    const tiles = [...waterproofing, "floor-screed", "floor-adhesive", "floor-tile", "wall-adhesive", "wall-tile"];
-    const fitOut = [...tiles, "fixtures"];
+    const [waterproofing, tiles, fitOut] = ["04-waterproofing", "08-tiles", "09-fit-out"].map(
+      slug => PHASES.find(phase => phase.slug === slug)!.visible,
+    );
 
     const tileMeshes = byName(group, "bathroom:floor-tiling:full").concat(byName(group, "bathroom:floor-tiling:cut"));
     const tileTop = Math.max(...tileMeshes.map((m) => box(m).max.y));
